@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="docs/images/hackylens-hero.png" alt="HackyLens" width="320">
-  <h1>FIRA-Vision</h1>
-  <p><strong>Firmware comunitário baseado no HackyLens para HUSKYLENS e Kendryte K210.</strong></p>
+  <img src="firmware/assets/techlens_logo.png" alt="TechLens" width="320">
+  <h1>TechLens</h1>
+  <p><strong>Firmware comunitário para visão computacional e carros autônomos na HUSKYLENS.</strong></p>
   <p>
     <a href="LICENSE"><img alt="Licença MIT herdada do projeto base" src="https://img.shields.io/badge/licen%C3%A7a-MIT-8bd5ca?style=flat-square"></a>
     <img alt="Kendryte K210" src="https://img.shields.io/badge/MCU-Kendryte%20K210-a6da95?style=flat-square">
@@ -10,7 +10,7 @@
 
 # Sobre o projeto
 
-O FIRA-Vision é uma versão comunitária baseada no [HackyLens](https://github.com/aztechell/hackylens), firmware de código aberto para a HUSKYLENS. O objetivo é processar a pista na própria câmera e enviar ao ESP32 apenas os dados úteis para o robô.
+O TechLens é uma versão comunitária baseada no [HackyLens](https://github.com/aztechell/hackylens), firmware de código aberto para a HUSKYLENS. O objetivo é processar a pista na própria câmera e enviar ao ESP32 apenas os dados úteis para o robô.
 
 O modo **Corrida** detecta as bordas e a linha tracejada, estima a trajetória central e transmite os resultados pela UART. A versão atual foi gravada na HUSKYLENS SEN0305 e no ESP32-S3; o receptor confirmou quadros válidos da câmera.
 
@@ -32,7 +32,7 @@ Consulte a documentação técnica e os scripts em `tools/` para dependências e
 
 Os binários têm seus resultados de validação individuais registrados no histórico de versões.
 
-## Compilação FIRA-Vision
+## Compilação TechLens
 
 A imagem atual de teste é compilada desativando o jogo Sky Glide: `py -3.13 tools\build_firmware.py full --board huskylens-sen0305 --disable-app sky-glide`. Requer CMake, dependências locais do SDK K210 e toolchain Kendryte configurados. O bin e o relatório da compilação estão em `version-control/`. O app CORRIDA reserva o slot de estado exigido pelo runtime (1 KiB).
 

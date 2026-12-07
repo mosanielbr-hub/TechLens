@@ -58,7 +58,18 @@ void settings_menu_view_draw_row(uint8_t slot,
             value_x = 10U + HACKYLENS_FONT_W;
     }
 
-    hk_ui_display_fill_rect(6, y, HK_DISPLAY_REQUIRED_WIDTH - 12, SETTINGS_MENU_ROW_H - 2, bg);
+    hk_ui_display_fill_rect(6, y, HK_DISPLAY_REQUIRED_WIDTH - 12,
+                            SETTINGS_MENU_ROW_H - 2, bg);
+    if(selected)
+        hk_ui_display_draw_rect(8U, y + 2U, HK_DISPLAY_REQUIRED_WIDTH - 16U,
+                                SETTINGS_MENU_ROW_H - 6U, 1U, COLOR_BLACK);
+    else
+    {
+        hk_ui_display_draw_rect(6U, y, HK_DISPLAY_REQUIRED_WIDTH - 12U,
+                                SETTINGS_MENU_ROW_H - 2U, 1U, hk_ui_accent_dim());
+        hk_ui_display_fill_rect(6U, y + 4U, 2U, SETTINGS_MENU_ROW_H - 10U,
+                                hk_ui_accent());
+    }
     hk_ui_display_draw_text_clipped_at(10, y + 3,
         value_x > 12U + (editing ? HACKYLENS_FONT_W : 0U) ?
             value_x - 12U - (editing ? HACKYLENS_FONT_W : 0U) : 0U,

@@ -1,4 +1,4 @@
-# Receptor ESP32-S3 e página Corrida
+# Receptor ESP32-S3 TechLens e página Corrida
 
 O ESP32-S3 recebe continuamente pela UART os resultados do modo CORRIDA da HUSKYLENS, guarda o quadro mais recente e o disponibiliza na página web. A página mostra as duas bordas, a linha tracejada, a trajetória central, curvatura e diagnóstico da UART. Os dados parciais são preservados mesmo quando o detector não vê as três linhas.
 
@@ -10,20 +10,22 @@ Com o PlatformIO instalado:
 pio run -d firmware\esp32
 ```
 
-No Windows, se a compilação falhar ao localizar `esp32s3.peripherals.ld` por causa do `ú` no caminho do perfil do usuário, use o nome curto ASCII do perfil para o diretório de pacotes do PlatformIO:
+No Windows, se o usuário do Windows tiver caracteres acentuados no caminho, use uma unidade temporária ASCII para o projeto e o nome curto para a pasta do PlatformIO:
 
 ```powershell
 $env:PLATFORMIO_CORE_DIR = 'C:\Users\USURIO~2\.platformio'
-pio run -d 'C:\Users\USURIO~2\Documents\Codex\FIRA-Vision\firmware\esp32'
+subst Z: 'C:\Users\Usuário\Documents\Codex'
+pio run -d 'Z:\TechLens\firmware\esp32'
+subst Z: /D
 ```
 
-O caminho curto `USURIO~2` vale para este computador; confira o nome curto com `cmd /c dir C:\Users /x` se necessário.
+O caminho curto `USURIO~2` vale para este computador; confira o nome curto com `cmd /c dir C:\Users /x` se necessário. A unidade `Z:` deve estar livre; escolha outra letra se estiver em uso.
 
 ## Página e Wi-Fi
 
 O ESP32-S3 cria uma rede Wi-Fi própria:
 
-- Rede: `FIRA-Vision`
+- Rede: `TechLens` (a senha permanece `fira-view`)
 - Senha: `fira-view`
 - Página: `http://192.168.4.1/`
 

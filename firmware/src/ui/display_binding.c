@@ -5,7 +5,7 @@
 #include <limits.h>
 #include <string.h>
 
-#include "hackylens_boot_logo_1bpp.h"
+#include "techlens_boot_logo_1bpp.h"
 #include "hackylens_font_1bpp.h"
 #include "hk_font.h"
 #include "../config/display_config.h"
@@ -371,11 +371,11 @@ void hk_ui_display_draw_boot_logo(void)
 
     if(surface_acquire(&surface) != HK_OK)
         return;
-    if((uint32_t)HACKYLENS_BOOT_LOGO_W * logo_h >
-       (uint32_t)HACKYLENS_BOOT_LOGO_H * logo_w)
-        logo_h = HACKYLENS_BOOT_LOGO_H * logo_w / HACKYLENS_BOOT_LOGO_W;
+    if((uint32_t)TECHLENS_BOOT_LOGO_W * logo_h >
+       (uint32_t)TECHLENS_BOOT_LOGO_H * logo_w)
+        logo_h = TECHLENS_BOOT_LOGO_H * logo_w / TECHLENS_BOOT_LOGO_W;
     else
-        logo_w = HACKYLENS_BOOT_LOGO_W * logo_h / HACKYLENS_BOOT_LOGO_H;
+        logo_w = TECHLENS_BOOT_LOGO_W * logo_h / TECHLENS_BOOT_LOGO_H;
     logo_x0 = (HK_UI_DISPLAY_WIDTH - logo_w) / 2U;
     logo_y0 = (HK_UI_DISPLAY_HEIGHT - logo_h) / 2U;
     const uint16_t accent = hk_ui_accent();
@@ -389,10 +389,10 @@ void hk_ui_display_draw_boot_logo(void)
             if(x >= logo_x0 && x < logo_x0 + logo_w &&
                y >= logo_y0 && y < logo_y0 + logo_h)
             {
-                uint32_t logo_y = (y - logo_y0) * HACKYLENS_BOOT_LOGO_H / logo_h;
-                uint32_t logo_x = (x - logo_x0) * HACKYLENS_BOOT_LOGO_W / logo_w;
-                bit = g_hackylens_boot_logo_1bpp[
-                    logo_y * HACKYLENS_BOOT_LOGO_ROW_BYTES + logo_x / 8U] &
+                uint32_t logo_y = (y - logo_y0) * TECHLENS_BOOT_LOGO_H / logo_h;
+                uint32_t logo_x = (x - logo_x0) * TECHLENS_BOOT_LOGO_W / logo_w;
+                bit = g_techlens_boot_logo_1bpp[
+                    logo_y * TECHLENS_BOOT_LOGO_ROW_BYTES + logo_x / 8U] &
                     (uint8_t)(0x80U >> (logo_x & 7U));
             }
             uint16_t color = bit ? accent : COLOR_BLACK;
