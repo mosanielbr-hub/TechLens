@@ -40,6 +40,4 @@ A imagem atual de teste é compilada desativando o jogo Sky Glide: `py -3.13 too
 
 O firmware e as instruções do receptor UART e da página Wi-Fi estão em [`firmware/esp32`](firmware/esp32/README.md).
 
-Para programar o ESP32-S3 com MicroPython e ler os resultados enviados pela câmera, veja a biblioteca especializada [`firmware/esp32/micropython`](firmware/esp32/micropython/README.md). O processamento das linhas continua executando em C na HUSKYLENS.
-
 A versão atual com overlay visual do CORRIDA está registrada em `version-control/`; ela mostra as bordas e pinta a área entre pares reconhecidos.
