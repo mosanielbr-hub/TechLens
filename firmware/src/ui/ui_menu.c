@@ -22,6 +22,16 @@ static void menu_draw_clipped_title(const char *title)
     hk_ui_display_draw_text_centered(3, label, hk_ui_accent(), COLOR_BLACK);
 }
 
+static void menu_draw_techlens_brand(void)
+{
+#if HK_DISPLAY_REQUIRED_WIDTH >= 320
+    hk_ui_display_fill_rect(5U, 5U, 18U, 18U, hk_ui_accent());
+    hk_ui_display_fill_rect(8U, 8U, 12U, 3U, COLOR_BLACK);
+    hk_ui_display_fill_rect(12U, 8U, 4U, 11U, COLOR_BLACK);
+    hk_ui_display_fill_rect(12U, 16U, 8U, 3U, COLOR_BLACK);
+#endif
+}
+
 void topbar_set_sd_mounted(uint8_t mounted)
 {
     s_topbar_sd_mounted = mounted ? 1 : 0;
@@ -55,16 +65,14 @@ void menu_draw_chrome(const char *title)
     hk_ui_display_fill_rect(0, 0, HK_DISPLAY_REQUIRED_WIDTH, HK_DISPLAY_REQUIRED_HEIGHT, COLOR_BLACK);
     hk_ui_display_draw_rect(0, 0, HK_DISPLAY_REQUIRED_WIDTH, HK_DISPLAY_REQUIRED_HEIGHT, MENU_LINE, hk_ui_accent());
     hk_ui_display_fill_rect(0, MENU_BAR_H - MENU_LINE, HK_DISPLAY_REQUIRED_WIDTH, MENU_LINE, hk_ui_accent());
-#if HK_DISPLAY_REQUIRED_WIDTH >= 320
-    hk_ui_display_draw_text_at(4, 3, "<o>", hk_ui_accent(), COLOR_BLACK);
-#endif
+    menu_draw_techlens_brand();
     menu_draw_clipped_title(title);
     topbar_draw_sd_status();
 }
 
 void menu_draw_title(const char *title)
 {
-    const uint16_t title_x = HK_DISPLAY_REQUIRED_WIDTH >= 320 ? 52U : 2U;
+    const uint16_t title_x = HK_DISPLAY_REQUIRED_WIDTH >= 320 ? 82U : 2U;
     const uint16_t sd_status_x = HK_DISPLAY_REQUIRED_WIDTH - 23U;
 
     hk_ui_display_fill_rect(

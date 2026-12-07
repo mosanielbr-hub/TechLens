@@ -24,7 +24,7 @@ static const hk_menu_view_t g_menu_view = {
 
 static void boot_log_banner(void)
 {
-    printf("[BOOT] HackyLens %s full\r\n", HACKYLENS_VERSION);
+    printf("[BOOT] TechLens %s full\r\n", HACKYLENS_VERSION);
     printf("[BOOT] modular firmware ready\r\n");
     printf("[LCD] " IO_LCD_DC_OR_AUX_LABEL
            "=DC via GPIOHS output bit" GPIOHS_LCD_DC_OR_AUX_LABEL ", "

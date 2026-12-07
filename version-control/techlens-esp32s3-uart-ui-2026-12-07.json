@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "board": "esp32-s3-devkitc-1",
+  "framework": "Arduino / PlatformIO",
+  "artifact": "techlens-esp32s3-uart-ui-2026-12-07.bin",
+  "flash_address": "0x10000",
+  "size": 962544,
+  "sha256": "6995aa73ee5b788288b470085ad29bb0da3f27a4e384cd4cfbc326fb2a00e38c",
+  "build_command": "pio run -d firmware\\esp32",
+  "status": "compiled; not flashed; not hardware-validated",
+  "changes": [
+    "TechLens web branding and Wi-Fi AP SSID",
+    "existing UART receiver and telemetry page preserved"
+  ]
+}

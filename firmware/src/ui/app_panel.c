@@ -85,7 +85,19 @@ void hk_app_panel_chrome(hk_app_panel_t *panel, const char *title)
     if(panel->result == HK_OK)
         panel->result = hk_app_surface_stroke_rect(panel->surface, &inner, hk_ui_accent());
     hk_app_panel_fill(panel, 0, MENU_BAR_H - MENU_LINE, panel->width, MENU_LINE, hk_ui_accent());
-    hk_app_panel_label(panel, 24U, 3U, panel->width - 48U, title, hk_ui_accent(), HK_PANEL_CENTER);
+    if(panel->width >= 320U)
+    {
+        const hk_display_rect_t mark = {5U, 5U, 18U, 18U};
+        panel->result = hk_app_surface_fill_rect(panel->surface, &mark, hk_ui_accent());
+        hk_app_panel_fill(panel, 8U, 8U, 12U, 3U, HK_PANEL_BLACK);
+        hk_app_panel_fill(panel, 12U, 8U, 4U, 11U, HK_PANEL_BLACK);
+        hk_app_panel_fill(panel, 12U, 16U, 8U, 3U, HK_PANEL_BLACK);
+        hk_app_panel_label(panel, 40U, 3U, panel->width - 80U, title,
+                           hk_ui_accent(), HK_PANEL_CENTER);
+    }
+    else
+        hk_app_panel_label(panel, 4U, 3U, panel->width - 8U, title,
+                           hk_ui_accent(), HK_PANEL_CENTER);
     if(!topbar_sd_mounted())
         return;
     uint16_t x = panel->width - 23U;
