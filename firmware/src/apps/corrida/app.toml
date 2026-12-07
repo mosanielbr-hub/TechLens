@@ -1,0 +1,10 @@
+id = "corrida"
+name = "CORRIDA"
+entry = "corrida_v2_entry"
+sources = ["corrida_app.c", "corrida_core.c"]
+requires = ["display", "time", "input", "camera", "external-link"]
+menu_order = 25
+tick_ms = 20
+tick_budget_ms = 1000
+debug = "HKRACEINFO"
+debug_entry = "corrida_handle_debug_command"

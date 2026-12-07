@@ -1,0 +1,20 @@
+diff --git a/py/makeqstrdefs.py b/py/makeqstrdefs.py
+--- a/py/makeqstrdefs.py
++++ b/py/makeqstrdefs.py
+@@ -85,6 +85,16 @@
+ def write_out(fname, output):
+     if output:
++        # HACKYLENS_QSTR_STABLE_PATHS: avoid MAX_PATH-sized generated names.
++        normalized = fname.replace("\\", "/")
++        for marker in ("/firmware/", "/sdk/", "/_deps/"):
++            index = normalized.lower().rfind(marker)
++            if index >= 0:
++                normalized = normalized[index + 1 :]
++                break
++        else:
++            normalized = "/".join(normalized.split("/")[-8:])
++        fname = normalized
+         for m, r in [("/", "__"), ("\\", "__"), (":", "@"), ("..", "@@")]:
+             fname = fname.replace(m, r)
+         with open(args.output_dir + "/" + fname + "." + args.mode, "w") as f:
+             f.write("\n".join(output) + "\n")
