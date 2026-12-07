@@ -1,0 +1,14 @@
+{
+  "board_contract_version": "0.1.0",
+  "board_id": "huskylens-sen0305",
+  "build_profile": "hackylens-full",
+  "firmware_version": "0.9.0",
+  "flash_address": "0x00000000",
+  "flash_layout_sha256": "5961a9fa2ddfb821028069b6345f1e4cc29dc1f580641241cb2a3a607d134253",
+  "image": "fira-vision-corrida-overlay-2026-12-07.bin",
+  "platform_id": "kendryte-k210",
+  "runtime_profile": "hackylens-full-gc0328",
+  "schema": 1,
+  "sha256": "e8672db027740711623430e418700ab0063e2deb401acb875da3d8f31a648b22",
+  "size": 1656248
+}

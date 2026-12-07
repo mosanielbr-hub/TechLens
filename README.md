@@ -39,3 +39,5 @@ A imagem atual de teste é compilada desativando o jogo Sky Glide: `py -3.13 too
 ## ESP32-S3 e página web
 
 O firmware e as instruções do receptor UART e da página Wi-Fi estão em [`firmware/esp32`](firmware/esp32/README.md).
+
+A versão com overlay visual do CORRIDA está registrada em `version-control/`; ela mostra as bordas e pinta a área entre pares reconhecidos, mas ainda aguarda validação na câmera.

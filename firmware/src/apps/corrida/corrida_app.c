@@ -8,6 +8,7 @@
 #include <hackylens/capability/time.h>
 
 #include "../../controllers/camera_runtime_controller.h"
+#include "../../config/camera_layout.h"
 #include "../../services/camera_session.h"
 #include "../../services/vision_result_service.h"
 #include "../../ui/menu_icons.h"
@@ -204,6 +205,164 @@ static void service_uart(corrida_state_t *state, uint64_t now_us)
     }
 }
 
+static uint16_t blend_green(uint16_t pixel)
+{
+    const uint16_t red = (uint16_t)((((pixel >> 11) & 31U) * 3U) / 4U);
+    const uint16_t green = (uint16_t)(((((pixel >> 5) & 63U) * 3U) + 63U) / 4U);
+    const uint16_t blue = (uint16_t)(((pixel & 31U) * 3U) / 4U);
+    return (uint16_t)((red << 11) | (green << 5) | blue);
+}
+
+static void shade_source_row(camera_view_present_t *present,
+                             const camera_view_frame_t *frame,
+                             uint16_t y, uint16_t left, uint16_t right)
+{
+    camera_view_rect_t source, mapped;
+    if(right <= left + 1U)
+        return;
+    source = (camera_view_rect_t){(int16_t)(left + 1U), (int16_t)y,
+                                  (int16_t)(right - left - 1U), 1};
+    if(!camera_view_map_rect(frame, &source, &mapped))
+        return;
+    for(int16_t row = mapped.y; row < mapped.y + mapped.h; row++)
+    {
+        uint8_t *dst = present->rgb565_be + (uint32_t)row * present->stride_bytes +
+                       (uint32_t)mapped.x * 2U;
+        for(int16_t column = 0; column < mapped.w; column++, dst += 2U)
+        {
+            const uint16_t pixel = (uint16_t)((uint16_t)dst[0] << 8) | dst[1];
+            const uint16_t mixed = blend_green(pixel);
+            dst[0] = (uint8_t)(mixed >> 8);
+            dst[1] = (uint8_t)mixed;
+        }
+    }
+}
+
+static uint8_t map_point(const camera_view_frame_t *frame, uint16_t x,
+                         uint16_t y, int16_t *mapped_x, int16_t *mapped_y)
+{
+    const camera_view_rect_t source = {(int16_t)x, (int16_t)y, 1, 1};
+    camera_view_rect_t mapped;
+    if(!camera_view_map_rect(frame, &source, &mapped))
+        return 0U;
+    *mapped_x = mapped.x;
+    *mapped_y = mapped.y;
+    return 1U;
+}
+
+static void plot_point(camera_view_present_t *present, int16_t x, int16_t y,
+                       uint16_t color)
+{
+    for(int16_t dy = 0; dy < 2; dy++)
+        for(int16_t dx = 0; dx < 2; dx++)
+        {
+            const int16_t px = x + dx, py = y + dy;
+            if(px < 0 || py < 0 || px >= present->width || py >= present->height)
+                continue;
+            uint8_t *dst = present->rgb565_be + (uint32_t)py * present->stride_bytes +
+                           (uint32_t)px * 2U;
+            dst[0] = (uint8_t)(color >> 8);
+            dst[1] = (uint8_t)color;
+        }
+}
+
+static void draw_line(camera_view_present_t *present, int16_t x0, int16_t y0,
+                      int16_t x1, int16_t y1, uint16_t color)
+{
+    const int16_t dx = x1 >= x0 ? x1 - x0 : x0 - x1;
+    const int16_t sx = x0 < x1 ? 1 : -1;
+    const int16_t dy = (int16_t)-(y1 >= y0 ? y1 - y0 : y0 - y1);
+    const int16_t sy = y0 < y1 ? 1 : -1;
+    int16_t error = (int16_t)(dx + dy);
+    for(;;)
+    {
+        plot_point(present, x0, y0, color);
+        if(x0 == x1 && y0 == y1)
+            break;
+        const int16_t twice = (int16_t)(2 * error);
+        if(twice >= dy) { error += dy; x0 += sx; }
+        if(twice <= dx) { error += dx; y0 += sy; }
+    }
+}
+
+static void draw_edge(camera_view_present_t *present,
+                      const camera_view_frame_t *frame,
+                      const uint16_t x[CORRIDA_SAMPLE_ROWS], uint16_t mask,
+                      const uint16_t y[CORRIDA_SAMPLE_ROWS], uint16_t color)
+{
+    int16_t previous_x = 0, previous_y = 0;
+    int8_t previous_row = -1;
+    for(uint8_t row = 0U; row < CORRIDA_SAMPLE_ROWS; row++)
+    {
+        int16_t current_x, current_y;
+        if(!(mask & (uint16_t)(1U << row)) ||
+           !map_point(frame, x[row], y[row], &current_x, &current_y))
+            continue;
+        if(previous_row >= 0 && row - (uint8_t)previous_row <= 2U)
+            draw_line(present, previous_x, previous_y, current_x, current_y, color);
+        plot_point(present, current_x, current_y, color);
+        previous_x = current_x;
+        previous_y = current_y;
+        previous_row = (int8_t)row;
+    }
+}
+
+static void draw_overlay(camera_view_present_t *present, uint16_t width,
+                         uint16_t height, uint32_t sequence, void *context)
+{
+    corrida_state_t *state = context;
+    const corrida_result_t *result = &state->result;
+    const camera_view_frame_t frame = {
+        .width = width, .height = height, .rotate = CAMERA_PREVIEW_ROTATE,
+        .fit = CAMERA_PREVIEW_FIT,
+    };
+    int8_t previous_pair = -1;
+    uint8_t paired_rows = 0U;
+    char status[32];
+    (void)sequence;
+
+    for(uint8_t row = 0U; row < CORRIDA_SAMPLE_ROWS; row++)
+    {
+        if(!(result->pair_mask & (uint16_t)(1U << row)))
+            continue;
+        paired_rows++;
+        if(previous_pair >= 0 && row - (uint8_t)previous_pair <= 2U)
+        {
+            const uint8_t first = (uint8_t)previous_pair;
+            const uint16_t y0 = result->sample_y[first];
+            const uint16_t y1 = result->sample_y[row];
+            const uint16_t span = y1 - y0;
+            for(uint16_t y = y0; y <= y1; y++)
+            {
+                const int32_t offset = (int32_t)(y - y0);
+                const int32_t left = result->left_rows[first] +
+                    ((int32_t)result->left_rows[row] - result->left_rows[first]) * offset / span;
+                const int32_t right = result->right_rows[first] +
+                    ((int32_t)result->right_rows[row] - result->right_rows[first]) * offset / span;
+                if(left >= 0 && right > left && right <= width)
+                    shade_source_row(present, &frame, y, (uint16_t)left,
+                                     (uint16_t)right);
+            }
+        }
+        previous_pair = (int8_t)row;
+    }
+
+    draw_edge(present, &frame, result->left_rows, result->left_mask,
+              result->sample_y, 0x07E0U); /* verde: borda esquerda */
+    draw_edge(present, &frame, result->right_rows, result->right_mask,
+              result->sample_y, 0x07FFU); /* ciano: borda direita */
+    draw_edge(present, &frame, result->center_rows, result->pair_mask,
+              result->sample_y, 0xFFE0U); /* amarelo: trajetória central */
+
+    if(result->valid)
+        snprintf(status, sizeof(status), "L%u R%u C%u K%d",
+                 result->left_x, result->right_x, result->center_x,
+                 result->curvature_px);
+    else
+        snprintf(status, sizeof(status), "LINHAS %u/5", paired_rows);
+    camera_view_compose_text_at(present, 4U, 18U, status, 0xFFFFU, 0x0000U);
+}
+
 static void process_frame(const volatile uint16_t *pixels, uint16_t width,
                           uint16_t height, uint32_t sequence, void *context)
 {
@@ -292,7 +451,8 @@ static hk_result_t corrida_event(const hk_app_context_t *ctx, const hk_app_event
     {
         if(hk_input_get_state(s_active->input, &input.state) != HK_OK)
             return HK_ERR_INTERNAL;
-        (void)camera_runtime_tick_with_consumer(&input, process_frame, s_active);
+        (void)camera_runtime_tick_with_pipeline(&input, process_frame, s_active,
+                                                draw_overlay, s_active);
         service_uart(s_active, event->timestamp_us);
     }
     return HK_OK;
