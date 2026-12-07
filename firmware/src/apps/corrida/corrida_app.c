@@ -29,7 +29,10 @@ typedef struct
     uint32_t link_errors;
 } corrida_state_t;
 
-static _Alignas(HK_APP_STATE_ALIGNMENT) uint8_t s_storage[256];
+/* Manifests currently reserve 1 KiB for every v2 app. The runtime rejects an
+ * entry whose backing slot is smaller than that declared state limit, even
+ * when this app's current struct itself is smaller. */
+static _Alignas(HK_APP_STATE_ALIGNMENT) uint8_t s_storage[1024];
 _Static_assert(sizeof(corrida_state_t) <= sizeof(s_storage), "Corrida state slot is too small");
 static corrida_state_t *s_active;
 

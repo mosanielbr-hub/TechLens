@@ -31,3 +31,7 @@ As imagens compiladas e suas diferenças estão na pasta [`version-control`](ver
 Consulte a documentação técnica e os scripts em `tools/` para dependências e comandos de compilação. A configuração confirmada para a câmera usa GC0328 pelo barramento I²C2, endereço `0x21`.
 
 **A compilação local não garante funcionamento no hardware.**
+
+## Compilação FIRA-Vision
+
+A imagem atual de teste é compilada desativando o jogo Sky Glide: `py -3.13 tools\build_firmware.py full --board huskylens-sen0305 --disable-app sky-glide`. Requer CMake, dependências locais do SDK K210 e toolchain Kendryte configurados. O bin e o relatório da compilação estão em `version-control/`. O app CORRIDA reserva o slot de estado exigido pelo runtime (1 KiB).

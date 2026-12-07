@@ -1,0 +1,69 @@
+{
+  "attestation_type": "hackylens-firmware-build",
+  "board_id": "huskylens-sen0305",
+  "build_profile": "hackylens-feature-modified",
+  "composition": {
+    "capabilities_sha256": "8d4241c13c8f0f083353130fb86d2c57aab96f94f69af71d0ab7372c7687e9b3",
+    "disabled_apps": [
+      "accelerometer",
+      "axp173",
+      "recorder",
+      "sky-glide"
+    ],
+    "disabled_capabilities": [],
+    "enabled_apps": [
+      "apriltag",
+      "buttons",
+      "camera",
+      "color-tracker",
+      "corrida",
+      "face-detect",
+      "face-recognition",
+      "files",
+      "kibble-lm",
+      "micropython",
+      "object-detect",
+      "object-gate",
+      "pong",
+      "power",
+      "qr-camera",
+      "settings",
+      "terminal",
+      "uart-logger"
+    ],
+    "exclusions": [
+      {
+        "app": "accelerometer",
+        "code": "driver-unsupported",
+        "missing": [
+          "accelerometer"
+        ]
+      },
+      {
+        "app": "axp173",
+        "code": "driver-unsupported",
+        "missing": [
+          "axp173-monitor"
+        ]
+      },
+      {
+        "app": "recorder",
+        "code": "driver-unsupported",
+        "missing": [
+          "audio"
+        ]
+      }
+    ]
+  },
+  "firmware_version": "0.9.0",
+  "image": {
+    "sha256": "a76df710fd648e96be2253b41d8aada4ef29749d0d99b14dfb8e7216a9cf88c9",
+    "size": 1654776
+  },
+  "platform_id": "kendryte-k210",
+  "release_qualified": false,
+  "runtime_profile": "hackylens-full-gc0328",
+  "schema": 2,
+  "target": "full",
+  "wdt_fault_injection": false
+}
