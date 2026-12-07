@@ -12,7 +12,7 @@
 
 O TechLens é uma versão comunitária baseada no [HackyLens](https://github.com/aztechell/hackylens), firmware de código aberto para a HUSKYLENS. O objetivo é processar a pista na própria câmera e enviar ao ESP32 apenas os dados úteis para o robô.
 
-O modo **Corrida** detecta as bordas e a linha tracejada, estima a trajetória central e transmite os resultados pela UART. A versão atual foi gravada na HUSKYLENS SEN0305 e no ESP32-S3; o receptor confirmou quadros válidos da câmera.
+O modo **Corrida** detecta as bordas e a linha tracejada, estima a trajetória central e transmite os resultados pela UART. Versões anteriores foram validadas na HUSKYLENS SEN0305 e no ESP32-S3. Esta atualização da interface e do logo foi compilada para as duas placas, mas ainda não foi gravada nem validada em hardware.
 
 ## Créditos e licenças
 
@@ -34,7 +34,7 @@ Os binários têm seus resultados de validação individuais registrados no hist
 
 ## Compilação TechLens
 
-A imagem atual de teste é compilada desativando o jogo Sky Glide: `py -3.13 tools\build_firmware.py full --board huskylens-sen0305 --disable-app sky-glide`. Requer CMake, dependências locais do SDK K210 e toolchain Kendryte configurados. O bin e o relatório da compilação estão em `version-control/`. O app CORRIDA reserva o slot de estado exigido pelo runtime (1 KiB).
+A imagem de teste da câmera é compilada desativando o jogo Sky Glide: `python tools\build_firmware.py full --board huskylens-sen0305 --disable-app sky-glide`. Requer CMake, dependências locais do SDK K210 e toolchain Kendryte configurados. O bin e o relatório da compilação estão em `version-control/`. O app CORRIDA reserva o slot de estado exigido pelo runtime (1 KiB).
 
 ## ESP32-S3 e página web
 
