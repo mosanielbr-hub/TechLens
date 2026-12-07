@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "board": "esp32-s3-devkitc-1",
+  "framework": "Arduino / PlatformIO",
+  "artifact": "fira-vision-esp32s3-uart-push-ui-2026-12-07.bin",
+  "size": 962544,
+  "sha256": "f113c9b7e500f473567f88c05bcffc3df04a1cb1f8a6f72341a8de6ada660e15",
+  "build_command": "pio run -d firmware\\\\esp32",
+  "status": "compilado, gravado pela COM16 e verificado pelo esptool",
+  "changes": [
+    "receptor UART unidirecional de quadros CORRIDA",
+    "status web distingue pista completa, pares de linhas, borda única e ausência de linhas",
+    "não mostra trajetória central inexistente quando só há uma borda"
+  ]
+}

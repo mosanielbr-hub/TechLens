@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "board": "esp32-s3-devkitc-1",
+  "framework": "Arduino / PlatformIO",
+  "artifact": "fira-vision-esp32s3-uart-push-2026-12-07.bin",
+  "size": 962544,
+  "sha256": "ae2480c26ef6f3cb0320597728d7757346df8ce7bc12aed17877e12e230d7af8",
+  "build_command": "pio run -d firmware\\\\esp32",
+  "status": "compilado; upload pela COM16 verificado pelo esptool",
+  "changes": [
+    "recebe continuamente quadros binários CORRIDA pela UART1",
+    "diagnóstico web mostra quadros válidos, inválidos, bytes RX e idade",
+    "GPIO17/TX desligado; comunicação unidirecional da câmera para o ESP32"
+  ]
+}

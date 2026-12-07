@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "firmware_version": "0.9.0",
+  "board_id": "huskylens-sen0305",
+  "platform_id": "kendryte-k210",
+  "board_contract_version": "0.1.0",
+  "build_profile": "hackylens-full",
+  "image": "fira-vision-corrida-uart-partial-2026-12-07.bin",
+  "size": 1657400,
+  "sha256": "1ab8ba74b1ceb56ebe2dd3cffbc23b2f8557c34310757bf56fa2c953937e114a",
+  "flash_address": "0x00000000",
+  "flash_layout_sha256": "5961a9fa2ddfb821028069b6345f1e4cc29dc1f580641241cb2a3a607d134253",
+  "runtime_profile": "hackylens-full-gc0328"
+}

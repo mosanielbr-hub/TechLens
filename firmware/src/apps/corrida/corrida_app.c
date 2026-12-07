@@ -28,6 +28,11 @@ typedef struct
     corrida_result_t result;
     uint32_t frames;
     uint32_t link_errors;
+    uint32_t uart_rx_bytes;
+    uint32_t uart_requests;
+    uint32_t uart_tx_bytes;
+    uint32_t uart_tx_frames;
+    uint16_t tx_sequence;
 } corrida_state_t;
 
 /* Manifests currently reserve 1 KiB for every v2 app. The runtime rejects an
@@ -148,9 +153,24 @@ static void send_results(corrida_state_t *state, uint16_t request_sequence,
     hk_result_t result = hk_external_link_uart_write_begin(
         state->link, &tx, deadline, NULL, &state->tx_operation);
     if(result == HK_PENDING)
+    {
         state->tx_pending = 1U;
+        state->uart_tx_frames++;
+        state->uart_tx_bytes += packet_size;
+    }
     else if(result != HK_OK)
         state->link_errors++;
+}
+
+static void push_latest_results(corrida_state_t *state)
+{
+    uint64_t now_us;
+    if(hk_time_now_us(state->time, &now_us) != HK_OK)
+    {
+        state->link_errors++;
+        return;
+    }
+    send_results(state, state->tx_sequence++, now_us);
 }
 
 static void accept_request_byte(corrida_state_t *state, uint8_t value,
@@ -176,7 +196,10 @@ static void accept_request_byte(corrida_state_t *state, uint8_t value,
     const uint16_t actual_crc = crc16(request + 2U, 6U);
     if(request[2] == 1U && request[3] == 2U &&
        read_u16(request + 6U) == 0U && expected_crc == actual_crc)
+    {
+        state->uart_requests++;
         send_results(state, read_u16(request + 4U), now_us);
+    }
     else
         state->link_errors++;
     state->rx_used = 0U;
@@ -198,6 +221,7 @@ static void service_uart(corrida_state_t *state, uint64_t now_us)
             state->link_errors++;
             return;
         }
+        state->uart_rx_bytes += received;
         for(uint32_t i = 0U; i < received; i++)
             accept_request_byte(state, state->rx_buffer[i], now_us);
         if(received < sizeof(state->rx_buffer))
@@ -354,13 +378,24 @@ static void draw_overlay(camera_view_present_t *present, uint16_t width,
     draw_edge(present, &frame, result->center_rows, result->pair_mask,
               result->sample_y, 0xFFE0U); /* amarelo: trajetória central */
 
-    if(result->valid)
+    if(result->line_state == CORRIDA_LINES_FULL)
         snprintf(status, sizeof(status), "L%u R%u C%u K%d",
                  result->left_x, result->right_x, result->center_x,
                  result->curvature_px);
+    else if(result->line_state == CORRIDA_LINES_LEFT_CENTER)
+        snprintf(status, sizeof(status), "ESQ+CENTRO: CORRIGIR DIREITA");
+    else if(result->line_state == CORRIDA_LINES_CENTER_RIGHT)
+        snprintf(status, sizeof(status), "CENTRO+DIR: CORRIGIR ESQUERDA");
+    else if(result->line_state == CORRIDA_LINES_EDGES)
+        snprintf(status, sizeof(status), "BORDAS; TRACEJADA AUSENTE");
+    else if(result->line_state == CORRIDA_LINES_LEFT_ONLY)
+        snprintf(status, sizeof(status), "SO ESQUERDA: CORRIGIR DIREITA");
+    else if(result->line_state == CORRIDA_LINES_RIGHT_ONLY)
+        snprintf(status, sizeof(status), "SO DIREITA: CORRIGIR ESQUERDA");
     else
         snprintf(status, sizeof(status), "LINHAS %u/5", paired_rows);
-    camera_view_compose_text_at(present, 4U, 18U, status, 0xFFFFU, 0x0000U);
+    /* The FPS overlay occupies the top 2 text rows. Keep CORRIDA status below it. */
+    camera_view_compose_text_at(present, 4U, 32U, status, 0xFFFFU, 0x0000U);
 }
 
 static void process_frame(const volatile uint16_t *pixels, uint16_t width,
@@ -375,19 +410,35 @@ static void process_frame(const volatile uint16_t *pixels, uint16_t width,
     if(!state->result.valid)
     {
         vision_result_publish(VISION_SOURCE_CORRIDA, width, height, NULL, 0U);
+        push_latest_results(state);
         return;
     }
-    const uint16_t x[3] = {state->result.left_x, state->result.right_x,
-                           state->result.center_x};
-    for(uint16_t i = 0U; i < 3U; i++)
+    if(state->result.left_mask)
         items[count++] = (vision_result_item_t){
-            .kind = VISION_ITEM_BLOCK, .id = (uint16_t)(i + 1U),
-            .x0 = x[i], .y0 = (uint16_t)(height * 89U / 100U),
-            .x1 = x[i], .y1 = (uint16_t)(height * 25U / 100U),
+            .kind = VISION_ITEM_BLOCK, .id = 1U,
+            .x0 = state->result.left_x, .y0 = (uint16_t)(height * 89U / 100U),
+            .x1 = state->result.left_x, .y1 = (uint16_t)(height * 25U / 100U),
+            .confidence = state->result.confidence,
+        };
+    if(state->result.right_mask)
+        items[count++] = (vision_result_item_t){
+            .kind = VISION_ITEM_BLOCK, .id = 2U,
+            .x0 = state->result.right_x, .y0 = (uint16_t)(height * 89U / 100U),
+            .x1 = state->result.right_x, .y1 = (uint16_t)(height * 25U / 100U),
+            .confidence = state->result.confidence,
+        };
+    if(state->result.dash_mask)
+        items[count++] = (vision_result_item_t){
+            .kind = VISION_ITEM_BLOCK, .id = 3U,
+            .x0 = state->result.dash_x,
+            .y0 = (uint16_t)(height * 89U / 100U),
+            .x1 = state->result.dash_x,
+            .y1 = (uint16_t)(height * 25U / 100U),
             .confidence = state->result.confidence,
         };
     items[count++] = (vision_result_item_t){
-        .kind = VISION_ITEM_BLOCK, .id = 4U, .x0 = state->result.center_x,
+        .kind = VISION_ITEM_BLOCK, .id = 4U, .flags = state->result.line_state,
+        .x0 = state->result.center_x,
         .reserved = (uint16_t)state->result.curvature_px,
         .confidence = state->result.confidence,
     };
@@ -405,6 +456,8 @@ static void process_frame(const volatile uint16_t *pixels, uint16_t width,
         };
     }
     vision_result_publish(VISION_SOURCE_CORRIDA, width, height, items, count);
+    /* Stream the latest state at camera frame rate; no ESP32 request is needed. */
+    push_latest_results(state);
 }
 
 static hk_result_t corrida_start(const hk_app_context_t *ctx)
@@ -475,11 +528,16 @@ uint8_t corrida_handle_debug_command(const char *command)
     if(!s_active)
         puts("HKRACEINFO active=0");
     else
-        printf("HKRACEINFO active=1 valid=%u left=%u right=%u center=%u curve_px=%d confidence=%u frames=%lu link_errors=%lu\r\n",
-               s_active->result.valid, s_active->result.left_x,
+        printf("HKRACEINFO active=1 valid=%u state=%u left=%u dash=%u right=%u center=%u curve_px=%d confidence=%u frames=%lu link_errors=%lu uart_rx=%lu requests=%lu uart_tx=%lu tx_frames=%lu\r\n",
+               s_active->result.valid, s_active->result.line_state,
+               s_active->result.left_x, s_active->result.dash_x,
                s_active->result.right_x, s_active->result.center_x,
                s_active->result.curvature_px, s_active->result.confidence,
-               (unsigned long)s_active->frames, (unsigned long)s_active->link_errors);
+               (unsigned long)s_active->frames, (unsigned long)s_active->link_errors,
+               (unsigned long)s_active->uart_rx_bytes,
+               (unsigned long)s_active->uart_requests,
+               (unsigned long)s_active->uart_tx_bytes,
+               (unsigned long)s_active->uart_tx_frames);
     return 1U;
 }
 

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "board": "esp32-s3-devkitc-1",
+  "framework": "Arduino / PlatformIO",
+  "artifact": "fira-vision-esp32s3-uart-diagnostics-2026-12-07.bin",
+  "size": 962560,
+  "sha256": "b6da764214a8a01dd5c7c8b2d850670297c3d6fd148fcb4035149c96b16bbc24",
+  "build_command": "pio run -d firmware\\esp32",
+  "status": "compilado, gravado na COM16 e verificado pelo esptool",
+  "changes": [
+    "aguarda resposta UART por ate 350 ms",
+    "nao descarta respostas atrasadas ao iniciar consulta",
+    "pagina mostra contadores UART e estados parciais da pista"
+  ]
+}

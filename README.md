@@ -12,7 +12,7 @@
 
 O FIRA-Vision é uma versão comunitária baseada no [HackyLens](https://github.com/aztechell/hackylens), firmware de código aberto para a HUSKYLENS. O objetivo é processar a pista na própria câmera e enviar ao ESP32 apenas os dados úteis para o robô.
 
-O modo **Corrida** está sendo desenvolvido para detectar as linhas laterais da pista e estimar a trajetória central. A compilação arquivada inclui esse modo, mas ainda não foi testada na câmera.
+O modo **Corrida** detecta as bordas e a linha tracejada, estima a trajetória central e transmite os resultados pela UART. A versão atual foi gravada na HUSKYLENS SEN0305 e no ESP32-S3; o receptor confirmou quadros válidos da câmera.
 
 ## Créditos e licenças
 
@@ -24,13 +24,13 @@ A marca HUSKYLENS pertence aos seus respectivos titulares. Este é um projeto co
 
 ## Binários registrados
 
-As imagens compiladas e suas diferenças estão na pasta [`version-control`](version-control/README.md). A primeira é a referência funcional previamente testada na câmera; a segunda é apenas compilada e ainda aguarda teste em hardware.
+As imagens compiladas, hashes, diferenças e resultados de gravação estão na pasta [`version-control`](version-control/README.md). O firmware mais recente da câmera envia quadros contínuos; a página do ESP32-S3 recebeu mais de mil quadros sem erros de protocolo.
 
 ## Compilar
 
 Consulte a documentação técnica e os scripts em `tools/` para dependências e comandos de compilação. A configuração confirmada para a câmera usa GC0328 pelo barramento I²C2, endereço `0x21`.
 
-**A compilação local não garante funcionamento no hardware.**
+Os binários têm seus resultados de validação individuais registrados no histórico de versões.
 
 ## Compilação FIRA-Vision
 
@@ -40,4 +40,6 @@ A imagem atual de teste é compilada desativando o jogo Sky Glide: `py -3.13 too
 
 O firmware e as instruções do receptor UART e da página Wi-Fi estão em [`firmware/esp32`](firmware/esp32/README.md).
 
-A versão com overlay visual do CORRIDA está registrada em `version-control/`; ela mostra as bordas e pinta a área entre pares reconhecidos, mas ainda aguarda validação na câmera.
+Para programar o ESP32-S3 com MicroPython e ler os resultados enviados pela câmera, veja a biblioteca especializada [`firmware/esp32/micropython`](firmware/esp32/micropython/README.md). O processamento das linhas continua executando em C na HUSKYLENS.
+
+A versão atual com overlay visual do CORRIDA está registrada em `version-control/`; ela mostra as bordas e pinta a área entre pares reconhecidos.
