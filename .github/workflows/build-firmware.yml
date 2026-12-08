@@ -85,4 +85,5 @@ jobs:
           python-version: "3.11"
 
       - name: Validate MicroPython source syntax
-        run: python -c "import ast, pathlib; ast.parse(pathlib.Path('firmware/esp32/micropython/main.py').read_text(encoding='utf-8')); print('MicroPython source syntax: OK')"
+        run: |
+          python -c "import ast, pathlib; ast.parse(pathlib.Path('firmware/esp32/micropython/main.py').read_text(encoding='utf-8')); print('MicroPython source syntax OK')"
