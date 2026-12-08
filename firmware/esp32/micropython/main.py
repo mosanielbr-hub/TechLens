@@ -1,7 +1,6 @@
 # TechLens ESP32-S3 — servidor web MicroPython
 # HUSKYLENS/K210 processa a visão; este firmware recebe somente telemetria UART.
 
-import gc
 import json
 import network
 import machine
@@ -150,6 +149,16 @@ def decode_frame(frame):
     return True
 
 
+def drop_rx(count):
+    global rx_buffer
+    rx_buffer = bytearray(rx_buffer[count:])
+
+
+def clear_rx():
+    global rx_buffer
+    rx_buffer = bytearray()
+
+
 def process_uart(uart):
     global uart_frames, uart_invalid, uart_rx_bytes, rx_partial_at
     available = uart.any()
@@ -161,7 +170,7 @@ def process_uart(uart):
             rx_partial_at = time.ticks_ms()
 
     if rx_buffer and time.ticks_diff(time.ticks_ms(), rx_partial_at) > FRAME_TIMEOUT_MS:
-        rx_buffer.clear()
+        clear_rx()
         uart_invalid += 1
         return
 
@@ -169,18 +178,18 @@ def process_uart(uart):
         start = rx_buffer.find(b"HK")
         if start < 0:
             keep_h = rx_buffer[-1] == 0x48
-            rx_buffer.clear()
+            clear_rx()
             if keep_h:
                 rx_buffer.append(0x48)
             return
         if start:
-            del rx_buffer[:start]
+            drop_rx(start)
         if len(rx_buffer) < 8:
             return
 
         payload_size = u16(rx_buffer, 6)
         if payload_size < 10 or payload_size > 160:
-            del rx_buffer[0]
+            drop_rx(1)
             uart_invalid += 1
             continue
 
@@ -188,7 +197,7 @@ def process_uart(uart):
         if len(rx_buffer) < total_size:
             return
         frame = bytes(rx_buffer[:total_size])
-        del rx_buffer[:total_size]
+        drop_rx(total_size)
         if decode_frame(frame):
             uart_frames += 1
         else:
