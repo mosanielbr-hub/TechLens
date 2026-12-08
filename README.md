@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="firmware/assets/techlens_logo.png" alt="TechLens" width="320">
+  <img src="firmware/assets/techlens_logo_roxa.png" alt="TechLens" width="320">
   <h1>TechLens</h1>
   <p><strong>Firmware comunitário para visão computacional e carros autônomos na HUSKYLENS.</strong></p>
   <p>
