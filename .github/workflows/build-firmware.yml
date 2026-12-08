@@ -1,0 +1,89 @@
+name: Build TechLens Firmware
+
+on:
+  push:
+    branches:
+      - main
+      - "infra/**"
+      - "feature/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  huskylens-k210:
+    name: HUSKYLENS SEN0305 (K210)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Ensure 7-Zip is available
+        shell: pwsh
+        run: |
+          $sevenZip = Get-Command 7z.exe -ErrorAction SilentlyContinue
+          if (-not $sevenZip) {
+            choco install 7zip -y --no-progress
+          }
+          $sevenZip = Get-Command 7z.exe -ErrorAction Stop
+          Write-Host "Using $($sevenZip.Source)"
+
+      - name: Bootstrap pinned K210 dependencies
+        shell: pwsh
+        run: python tools/bootstrap_deps.py
+
+      - name: Build HUSKYLENS firmware
+        shell: pwsh
+        run: |
+          . .\env.ps1
+          python tools\build_firmware.py full --board huskylens-sen0305 --disable-app sky-glide
+
+      - name: Create build manifest
+        shell: pwsh
+        run: |
+          $image = "build/huskylens-sen0305/hackylens-full.bin"
+          if (-not (Test-Path $image)) { throw "K210 image not found: $image" }
+          $hash = (Get-FileHash $image -Algorithm SHA256).Hash.ToLower()
+          @(
+            "target=HUSKYLENS-SEN0305-K210"
+            "commit=$env:GITHUB_SHA"
+            "ref=$env:GITHUB_REF"
+            "sha256=$hash"
+            "bytes=$((Get-Item $image).Length)"
+            "build_profile=full-disable-sky-glide"
+          ) | Set-Content build/huskylens-sen0305/build-info.txt
+
+      - name: Upload K210 firmware
+        uses: actions/upload-artifact@v7
+        with:
+          name: techlens-huskylens-k210-${{ github.sha }}
+          path: |
+            build/huskylens-sen0305/hackylens-full.bin
+            build/huskylens-sen0305/build-info.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  esp32-s3-micropython:
+    name: ESP32-S3 MicroPython syntax check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Validate MicroPython source syntax
+        run: |
+          python -c "import ast, pathlib; ast.parse(pathlib.Path('firmware/esp32/micropython/main.py').read_text(encoding='utf-8')); print('MicroPython source syntax OK')"
