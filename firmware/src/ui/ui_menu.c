@@ -13,14 +13,47 @@
 
 static uint8_t s_topbar_sd_mounted;
 
-#define MENU_TITLE_X (HK_DISPLAY_REQUIRED_WIDTH >= 320 ? 52U : 23U)
-#define MENU_TITLE_CHARS ((HK_DISPLAY_REQUIRED_WIDTH - 2U * MENU_TITLE_X) / HACKYLENS_FONT_W)
+#define MENU_TITLE_LEFT (HK_DISPLAY_REQUIRED_WIDTH >= 320U ? 30U : 4U)
+#define MENU_TITLE_RIGHT (HK_DISPLAY_REQUIRED_WIDTH >= 320U ? 24U : 4U)
+#define MENU_TITLE_WIDTH (HK_DISPLAY_REQUIRED_WIDTH - MENU_TITLE_LEFT - MENU_TITLE_RIGHT)
+
+static void menu_fit_text(const char *source, char *destination, size_t capacity,
+                          uint16_t max_pixels)
+{
+    size_t max_chars = max_pixels / HACKYLENS_FONT_W;
+    size_t length = source ? strlen(source) : 0U;
+
+    if(capacity == 0U)
+        return;
+    if(max_chars >= capacity)
+        max_chars = capacity - 1U;
+    if(length <= max_chars)
+    {
+        memcpy(destination, source ? source : "", length + 1U);
+        return;
+    }
+
+    if(max_chars <= 3U)
+    {
+        memset(destination, '.', max_chars);
+        destination[max_chars] = '\\0';
+        return;
+    }
+
+    size_t retained = max_chars - 3U;
+    memcpy(destination, source, retained);
+    memcpy(destination + retained, "...", 3U);
+    destination[max_chars] = '\\0';
+}
 
 static void menu_draw_clipped_title(const char *title)
 {
-    char label[MENU_TITLE_CHARS + 1U];
-    snprintf(label, sizeof(label), "%s", title);
-    hk_ui_display_draw_text_centered(3, label, hk_ui_accent(), COLOR_BLACK);
+    char label[40];
+    menu_fit_text(title, label, sizeof(label), MENU_TITLE_WIDTH);
+    const uint16_t text_width = (uint16_t)(strlen(label) * HACKYLENS_FONT_W);
+    const uint16_t x = MENU_TITLE_LEFT + (MENU_TITLE_WIDTH - text_width) / 2U;
+    hk_ui_display_draw_text_clipped_at(x, 3U, text_width, label,
+                                       hk_ui_accent(), COLOR_BLACK);
 }
 
 static void menu_draw_techlens_brand(void)
@@ -73,12 +106,10 @@ void menu_draw_chrome(const char *title)
 
 void menu_draw_title(const char *title)
 {
-    const uint16_t title_x = HK_DISPLAY_REQUIRED_WIDTH >= 320 ? 82U : 2U;
-    const uint16_t sd_status_x = HK_DISPLAY_REQUIRED_WIDTH - 23U;
-
-    hk_ui_display_fill_rect(
-        title_x, 2U, sd_status_x - title_x,
-        MENU_BAR_H - 4U - MENU_LINE, COLOR_BLACK);
+    /* Clear the complete title slot, not only the old text's estimated bounds.
+     * This prevents the first glyph of a previous app title remaining visible. */
+    hk_ui_display_fill_rect(MENU_TITLE_LEFT, 2U, MENU_TITLE_WIDTH,
+                            MENU_BAR_H - 4U - MENU_LINE, COLOR_BLACK);
     menu_draw_clipped_title(title);
 }
 
@@ -99,12 +130,12 @@ static void menu_draw_label(uint16_t x, uint16_t y, const char *name,
                             uint16_t foreground, uint16_t background)
 {
     const uint16_t max_width = MENU_TILE_W - 10U;
-    uint16_t width = (uint16_t)(strlen(name) * HACKYLENS_FONT_W);
-    if(width > max_width)
-        width = max_width;
+    char label[32];
+    menu_fit_text(name, label, sizeof(label), max_width);
+    const uint16_t width = (uint16_t)(strlen(label) * HACKYLENS_FONT_W);
     const uint16_t text_x = x + (MENU_TILE_W - width) / 2U;
     hk_ui_display_draw_text_clipped_at(text_x, y + MENU_TILE_LABEL_Y_OFFSET,
-                                       width, name, foreground, background);
+                                       width, label, foreground, background);
 }
 
 void menu_draw_item_at(uint8_t index, const hk_app_t *app, uint8_t selected)
