@@ -204,8 +204,6 @@ static void settings_app_preview(void *context, uint16_t id, int32_t value)
     (void)context;
     if(id == ITEM_BRIGHTNESS)
         settings_backlight_preview((uint8_t)value);
-    else if(id == ITEM_UI_COLOR)
-        hk_ui_preview_color((uint8_t)value);
     else if(id == ITEM_LED_BRIGHTNESS && settings_led_enabled())
         settings_illumination_preview((uint8_t)value);
     else if(id >= SETTINGS_RGB_RED && id <= SETTINGS_RGB_BLUE && settings_rgb_enabled())
