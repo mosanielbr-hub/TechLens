@@ -36,14 +36,14 @@ static void menu_fit_text(const char *source, char *destination, size_t capacity
     if(max_chars <= 3U)
     {
         memset(destination, '.', max_chars);
-        destination[max_chars] = '\\0';
+        destination[max_chars] = '\0';
         return;
     }
 
     size_t retained = max_chars - 3U;
     memcpy(destination, source, retained);
     memcpy(destination + retained, "...", 3U);
-    destination[max_chars] = '\\0';
+    destination[max_chars] = '\0';
 }
 
 static void menu_draw_clipped_title(const char *title)
