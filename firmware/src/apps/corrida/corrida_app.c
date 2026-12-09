@@ -229,11 +229,11 @@ static void service_uart(corrida_state_t *state, uint64_t now_us)
     }
 }
 
-static uint16_t blend_green(uint16_t pixel)
+static uint16_t blend_purple(uint16_t pixel)
 {
-    const uint16_t red = (uint16_t)((((pixel >> 11) & 31U) * 3U) / 4U);
-    const uint16_t green = (uint16_t)(((((pixel >> 5) & 63U) * 3U) + 63U) / 4U);
-    const uint16_t blue = (uint16_t)(((pixel & 31U) * 3U) / 4U);
+    const uint16_t red = (uint16_t)(((((pixel >> 11) & 31U) * 3U) + 21U * 1U) / 4U);
+    const uint16_t green = (uint16_t)(((((pixel >> 5) & 63U) * 3U) + 21U * 1U) / 4U);
+    const uint16_t blue = (uint16_t)((((pixel & 31U) * 3U) + 30U) / 4U);
     return (uint16_t)((red << 11) | (green << 5) | blue);
 }
 
@@ -255,7 +255,7 @@ static void shade_source_row(camera_view_present_t *present,
         for(int16_t column = 0; column < mapped.w; column++, dst += 2U)
         {
             const uint16_t pixel = (uint16_t)((uint16_t)dst[0] << 8) | dst[1];
-            const uint16_t mixed = blend_green(pixel);
+            const uint16_t mixed = blend_purple(pixel);
             dst[0] = (uint8_t)(mixed >> 8);
             dst[1] = (uint8_t)mixed;
         }
@@ -331,6 +331,105 @@ static void draw_edge(camera_view_present_t *present,
     }
 }
 
+static void corrida_hud_fill(camera_view_present_t *present,
+                              uint16_t x, uint16_t y,
+                              uint16_t width, uint16_t height,
+                              uint16_t color)
+{
+    if(!present || !present->rgb565_be || x >= present->width || y >= present->height)
+        return;
+    if(x + width > present->width) width = present->width - x;
+    if(y + height > present->height) height = present->height - y;
+    for(uint16_t row = 0U; row < height; row++)
+    {
+        uint8_t *dst = present->rgb565_be +
+            (uint32_t)(y + row) * present->stride_bytes + (uint32_t)x * 2U;
+        for(uint16_t column = 0U; column < width; column++)
+        {
+            dst[column * 2U] = (uint8_t)(color >> 8);
+            dst[column * 2U + 1U] = (uint8_t)color;
+        }
+    }
+}
+
+static void corrida_hud_frame(camera_view_present_t *present,
+                              uint16_t x, uint16_t y,
+                              uint16_t width, uint16_t height,
+                              uint16_t color)
+{
+    corrida_hud_fill(present, x, y, width, 2U, color);
+    corrida_hud_fill(present, x, y + height - 2U, width, 2U, color);
+    corrida_hud_fill(present, x, y, 2U, height, color);
+    corrida_hud_fill(present, x + width - 2U, y, 2U, height, color);
+}
+
+static const char *corrida_state_label(uint8_t state)
+{
+    /* Compact labels: the built-in LCD font is 14x24 pixels. */
+    switch(state)
+    {
+        case CORRIDA_LINES_FULL: return "PISTA OK";
+        case CORRIDA_LINES_LEFT_CENTER: return "FALTA DIR";
+        case CORRIDA_LINES_CENTER_RIGHT: return "FALTA ESQ";
+        case CORRIDA_LINES_EDGES: return "FALTA TRC";
+        case CORRIDA_LINES_LEFT_ONLY: return "SO ESQ";
+        case CORRIDA_LINES_RIGHT_ONLY: return "SO DIR";
+        default: return "BUSCANDO";
+    }
+}
+
+static void draw_corrida_hud(camera_view_present_t *present,
+                             const corrida_result_t *result)
+{
+    char metrics[6][12];
+    const uint16_t accent = 0xAABEU;
+    const uint16_t light = 0xC41FU;
+    const uint16_t panel = 0x1082U;
+    const uint16_t header = 0x2104U;
+    static const uint16_t column_x[3] = {8U, 112U, 216U};
+    int16_t curvature = result->curvature_px;
+
+    /* Keep every value within six 14-pixel glyphs (84 px) per cell. */
+    if(curvature > 99) curvature = 99;
+    if(curvature < -99) curvature = -99;
+    (void)snprintf(metrics[0], sizeof(metrics[0]), "ESQ%03u", result->left_x);
+    (void)snprintf(metrics[1], sizeof(metrics[1]), "TRC%03u", result->dash_x);
+    (void)snprintf(metrics[2], sizeof(metrics[2]), "DIR%03u", result->right_x);
+    (void)snprintf(metrics[3], sizeof(metrics[3]), "CTR%03u", result->center_x);
+    (void)snprintf(metrics[4], sizeof(metrics[4]), "CUR%+03d", (int)curvature);
+    (void)snprintf(metrics[5], sizeof(metrics[5]), "Q%02u%%",
+                   (unsigned)(result->confidence / 10U));
+
+    /*
+     * 320x240 layout using the actual 14x24 LCD font:
+     * header: y=154..180; two telemetry rows: y=182..208 and 210..236.
+     * No text rows overlap, and each six-character value fits its 96px cell.
+     */
+    corrida_hud_fill(present, 0U, 154U, 320U, 86U, panel);
+    corrida_hud_fill(present, 0U, 154U, 320U, 2U, accent);
+    corrida_hud_fill(present, 0U, 154U, 3U, 86U, accent);
+    corrida_hud_fill(present, 317U, 154U, 3U, 86U, accent);
+    corrida_hud_fill(present, 3U, 180U, 314U, 1U, 0x630CU);
+    corrida_hud_fill(present, 3U, 181U, 314U, 1U, header);
+
+    camera_view_compose_text_at(present, 8U, 155U, "CORRIDA",
+                                0xFFFFU, header);
+    camera_view_compose_text_at(present, 184U, 155U,
+                                corrida_state_label(result->line_state),
+                                light, header);
+
+    for(uint8_t column = 0U; column < 3U; column++)
+    {
+        const uint16_t x = column_x[column];
+        corrida_hud_frame(present, x, 182U, 96U, 26U, accent);
+        corrida_hud_frame(present, x, 210U, 96U, 26U, light);
+        camera_view_compose_text_at(present, x + 6U, 183U,
+                                    metrics[column], 0xFFFFU, panel);
+        camera_view_compose_text_at(present, x + 6U, 211U,
+                                    metrics[column + 3U], 0xFFFFU, panel);
+    }
+}
+
 static void draw_overlay(camera_view_present_t *present, uint16_t width,
                          uint16_t height, uint32_t sequence, void *context)
 {
@@ -372,11 +471,11 @@ static void draw_overlay(camera_view_present_t *present, uint16_t width,
     }
 
     draw_edge(present, &frame, result->left_rows, result->left_mask,
-              result->sample_y, 0x07E0U); /* verde: borda esquerda */
+              result->sample_y, 0xAABEU); /* roxo TechLens: borda esquerda */
     draw_edge(present, &frame, result->right_rows, result->right_mask,
-              result->sample_y, 0x07FFU); /* ciano: borda direita */
+              result->sample_y, 0xC41FU); /* roxo claro: borda direita */
     draw_edge(present, &frame, result->center_rows, result->pair_mask,
-              result->sample_y, 0xFFE0U); /* amarelo: trajetória central */
+              result->sample_y, 0xFFFFU); /* branco: trajetória central */
 
     if(result->line_state == CORRIDA_LINES_FULL)
         snprintf(status, sizeof(status), "L%u R%u C%u K%d",
@@ -394,8 +493,10 @@ static void draw_overlay(camera_view_present_t *present, uint16_t width,
         snprintf(status, sizeof(status), "SO DIREITA: CORRIGIR ESQUERDA");
     else
         snprintf(status, sizeof(status), "LINHAS %u/5", paired_rows);
-    /* The FPS overlay occupies the top 2 text rows. Keep CORRIDA status below it. */
-    camera_view_compose_text_at(present, 4U, 32U, status, 0xFFFFU, 0x0000U);
+    /* The FPS overlay remains at the top; telemetry is grouped in a compact
+     * bottom HUD so the camera view and line-detection overlay stay visible. */
+    (void)status;
+    draw_corrida_hud(present, result);
 }
 
 static void process_frame(const volatile uint16_t *pixels, uint16_t width,

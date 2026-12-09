@@ -14,11 +14,21 @@ static void draw_value(hk_app_panel_t *panel, uint16_t y, const char *title,
     const uint16_t width = panel->width - 28U;
     uint16_t value_width = (uint16_t)strlen(value) * HACKYLENS_FONT_W;
     const uint16_t title_width = (uint16_t)strlen(title) * HACKYLENS_FONT_W;
-    const uint16_t color = selected && !editing ? HK_PANEL_BLACK : hk_ui_accent();
+    const uint16_t color = selected && !editing ? 0xFFFFU : hk_ui_accent();
 
     if(selected && !editing)
-        hk_app_panel_fill(panel, 6U, y, panel->width - 12U,
-                          SETTINGS_MENU_ROW_H - 3U, hk_ui_accent());
+    {
+        const hk_display_rect_t row = {
+            6U, y, panel->width - 12U, SETTINGS_MENU_ROW_H - 3U
+        };
+        hk_app_panel_fill(panel, row.x, row.y, row.width, row.height, 0x3106U);
+        panel->result = hk_app_surface_stroke_rect(panel->surface, &row, hk_ui_accent());
+        hk_app_panel_fill(panel, 8U, y + 3U, 2U, SETTINGS_MENU_ROW_H - 9U,
+                          hk_ui_accent());
+    }
+    else
+        hk_app_panel_fill(panel, 14U, y + SETTINGS_MENU_ROW_H - 2U,
+                          panel->width - 28U, 1U, 0x4208U);
     if(!reserve_value && value_width && title_width + value_width + HACKYLENS_FONT_W > width)
         value_width = title_width + HACKYLENS_FONT_W < width ?
             (uint16_t)(width - title_width - HACKYLENS_FONT_W) : 0U;

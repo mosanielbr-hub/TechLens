@@ -2,6 +2,7 @@
 #include "menu_icons.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #include "../core/hk_app.h"
 #include "../core/hk_app_registry.h"
@@ -12,14 +13,47 @@
 
 static uint8_t s_topbar_sd_mounted;
 
-#define MENU_TITLE_X (HK_DISPLAY_REQUIRED_WIDTH >= 320 ? 52U : 23U)
-#define MENU_TITLE_CHARS ((HK_DISPLAY_REQUIRED_WIDTH - 2U * MENU_TITLE_X) / HACKYLENS_FONT_W)
+#define MENU_TITLE_LEFT (HK_DISPLAY_REQUIRED_WIDTH >= 320U ? 30U : 4U)
+#define MENU_TITLE_RIGHT (HK_DISPLAY_REQUIRED_WIDTH >= 320U ? 24U : 4U)
+#define MENU_TITLE_WIDTH (HK_DISPLAY_REQUIRED_WIDTH - MENU_TITLE_LEFT - MENU_TITLE_RIGHT)
+
+static void menu_fit_text(const char *source, char *destination, size_t capacity,
+                          uint16_t max_pixels)
+{
+    size_t max_chars = max_pixels / HACKYLENS_FONT_W;
+    size_t length = source ? strlen(source) : 0U;
+
+    if(capacity == 0U)
+        return;
+    if(max_chars >= capacity)
+        max_chars = capacity - 1U;
+    if(length <= max_chars)
+    {
+        memcpy(destination, source ? source : "", length + 1U);
+        return;
+    }
+
+    if(max_chars <= 3U)
+    {
+        memset(destination, '.', max_chars);
+        destination[max_chars] = '\0';
+        return;
+    }
+
+    size_t retained = max_chars - 3U;
+    memcpy(destination, source, retained);
+    memcpy(destination + retained, "...", 3U);
+    destination[max_chars] = '\0';
+}
 
 static void menu_draw_clipped_title(const char *title)
 {
-    char label[MENU_TITLE_CHARS + 1U];
-    snprintf(label, sizeof(label), "%s", title);
-    hk_ui_display_draw_text_centered(3, label, hk_ui_accent(), COLOR_BLACK);
+    char label[40];
+    menu_fit_text(title, label, sizeof(label), MENU_TITLE_WIDTH);
+    const uint16_t text_width = (uint16_t)(strlen(label) * HACKYLENS_FONT_W);
+    const uint16_t x = MENU_TITLE_LEFT + (MENU_TITLE_WIDTH - text_width) / 2U;
+    hk_ui_display_draw_text_clipped_at(x, 3U, text_width, label,
+                                       hk_ui_accent(), COLOR_BLACK);
 }
 
 static void menu_draw_techlens_brand(void)
@@ -72,77 +106,84 @@ void menu_draw_chrome(const char *title)
 
 void menu_draw_title(const char *title)
 {
-    const uint16_t title_x = HK_DISPLAY_REQUIRED_WIDTH >= 320 ? 82U : 2U;
-    const uint16_t sd_status_x = HK_DISPLAY_REQUIRED_WIDTH - 23U;
-
-    hk_ui_display_fill_rect(
-        title_x, 2U, sd_status_x - title_x,
-        MENU_BAR_H - 4U - MENU_LINE, COLOR_BLACK);
+    /* Clear the complete title slot, not only the old text's estimated bounds.
+     * This prevents the first glyph of a previous app title remaining visible. */
+    hk_ui_display_fill_rect(MENU_TITLE_LEFT, 2U, MENU_TITLE_WIDTH,
+                            MENU_BAR_H - 4U - MENU_LINE, COLOR_BLACK);
     menu_draw_clipped_title(title);
 }
 
 static void menu_draw_tile(uint8_t index, uint8_t selected, uint16_t *x, uint16_t *y)
 {
-    uint8_t col = (uint8_t)(index % MENU_GRID_COLS);
-    uint8_t row = (uint8_t)(index / MENU_GRID_COLS);
-    *x = MENU_ICON_X0 + col * (MENU_ICON + MENU_ICON_GAP_X);
-    *y = MENU_ICON_Y0 + row * (MENU_ICON + MENU_ICON_GAP_Y);
-    uint16_t bg = selected ? hk_ui_accent() : COLOR_BLACK;
+    const uint8_t col = (uint8_t)(index % MENU_GRID_COLS);
+    const uint8_t row = (uint8_t)(index / MENU_GRID_COLS);
+    *x = MENU_TILE_X0 + col * (MENU_TILE_W + MENU_TILE_GAP_X);
+    *y = MENU_TILE_Y0 + row * (MENU_TILE_H + MENU_TILE_GAP_Y);
 
-    hk_ui_display_fill_rect(*x, *y, MENU_ICON, MENU_ICON, bg);
-    if(selected)
-        hk_ui_display_draw_rect(*x + 4, *y + 4, MENU_ICON - 8, MENU_ICON - 8, MENU_LINE, COLOR_BLACK);
-    else
-        hk_ui_display_draw_rect(*x, *y, MENU_ICON, MENU_ICON, MENU_LINE, hk_ui_accent());
+    const uint16_t background = selected ? hk_ui_accent() : COLOR_BLACK;
+    const uint16_t border = selected ? COLOR_WHITE : hk_ui_accent_dim();
+    hk_ui_display_fill_rect(*x, *y, MENU_TILE_W, MENU_TILE_H, background);
+    hk_ui_display_draw_rect(*x, *y, MENU_TILE_W, MENU_TILE_H, 2U, border);
 }
 
 static void menu_draw_label(uint16_t x, uint16_t y, const char *name,
-                            uint16_t fg, uint16_t bg)
+                            uint16_t foreground, uint16_t background)
 {
-    char label[4] = {0};
-    uint8_t length = 0U;
-    while(length < sizeof(label) - 1U && name[length] && name[length] != '.')
-    {
-        label[length] = name[length];
-        length++;
-    }
-    hk_ui_display_draw_text_at(x + (MENU_ICON - length * HACKYLENS_FONT_W) / 2U,
-                               y + 18U, label, fg, bg);
+    const uint16_t max_width = MENU_TILE_W - 10U;
+    char label[32];
+    menu_fit_text(name, label, sizeof(label), max_width);
+    const uint16_t width = (uint16_t)(strlen(label) * HACKYLENS_FONT_W);
+    const uint16_t text_x = x + (MENU_TILE_W - width) / 2U;
+    hk_ui_display_draw_text_clipped_at(text_x, y + MENU_TILE_LABEL_Y_OFFSET,
+                                       width, label, foreground, background);
 }
 
 void menu_draw_item_at(uint8_t index, const hk_app_t *app, uint8_t selected)
 {
     uint16_t x, y;
-    uint16_t fg = selected ? COLOR_BLACK : hk_ui_accent();
-    uint16_t bg = selected ? hk_ui_accent() : COLOR_BLACK;
+    const uint16_t foreground = selected ? COLOR_BLACK : hk_ui_accent();
+    const uint16_t background = selected ? hk_ui_accent() : COLOR_BLACK;
     menu_draw_tile(index, selected, &x, &y);
+
+    const uint16_t icon_x = x + MENU_ICON_X_OFFSET;
+    const uint16_t icon_y = y + MENU_ICON_Y_OFFSET;
     if(app && app->draw_icon)
-        app->draw_icon(x, y, fg, bg);
+        app->draw_icon(icon_x, icon_y, foreground, background);
+
+    if(app && app->title)
+        menu_draw_label(x, y, app->title,
+                        selected ? COLOR_BLACK : COLOR_WHITE, background);
     else if(app)
-        menu_draw_label(x, y, app->id, fg, bg);
+        menu_draw_label(x, y, app->id, foreground, background);
 }
 
 void menu_draw_shortcut_at(uint8_t index, const char *name, uint8_t selected)
 {
     uint16_t x, y;
-    uint16_t fg = selected ? COLOR_BLACK : hk_ui_accent();
-    uint16_t bg = selected ? hk_ui_accent() : COLOR_BLACK;
+    const uint16_t foreground = selected ? COLOR_BLACK : hk_ui_accent();
+    const uint16_t background = selected ? hk_ui_accent() : COLOR_BLACK;
     menu_draw_tile(index, selected, &x, &y);
-    menu_draw_label(x, y, name, fg, bg);
+    menu_draw_label(x, y, name, foreground, background);
 }
 
 void menu_draw_page(uint8_t page, uint8_t pages)
 {
+    /* Physical-button help is intentionally omitted for a cleaner launcher.
+     * Keep only the page indicator when the menu has multiple pages. */
+    hk_ui_display_fill_rect(0U, MENU_FOOTER_Y - 2U,
+                            HK_DISPLAY_REQUIRED_WIDTH, HACKYLENS_FONT_H + 4U,
+                            COLOR_BLACK);
     if(pages <= 1U)
         return;
+
+    const uint16_t dots_width = (uint16_t)(pages * 10U);
+    const uint16_t start_x = (HK_DISPLAY_REQUIRED_WIDTH - dots_width) / 2U;
     for(uint8_t index = 0U; index < pages; index++)
     {
-        uint16_t x = (HK_DISPLAY_REQUIRED_WIDTH - pages * 12U) / 2U + index * 12U;
-        hk_ui_display_draw_rect(x, HK_DISPLAY_REQUIRED_HEIGHT - 10U,
-                                8U, 4U, 1U, hk_ui_accent());
+        const uint16_t x = start_x + index * 10U;
+        hk_ui_display_draw_rect(x, MENU_PAGE_DOT_Y, 6U, 3U, 1U, hk_ui_accent());
         if(index == page)
-            hk_ui_display_fill_rect(x, HK_DISPLAY_REQUIRED_HEIGHT - 10U,
-                                    8U, 4U, hk_ui_accent());
+            hk_ui_display_fill_rect(x, MENU_PAGE_DOT_Y, 6U, 3U, hk_ui_accent());
     }
 }
 
