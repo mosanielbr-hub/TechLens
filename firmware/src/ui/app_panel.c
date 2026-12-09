@@ -99,7 +99,7 @@ void hk_app_panel_chrome(hk_app_panel_t *panel, const char *title)
         hk_app_panel_fill(panel, 12U, 16U, 8U, 3U, hk_ui_accent());
         hk_app_panel_fill(panel, 30U, 5U, 1U, 18U, hk_ui_accent_dim());
         hk_app_panel_label(panel, 36U, 3U, panel->width - 66U, title,
-                           HK_PANEL_WHITE, HK_PANEL_CENTER);
+                           0xFFFFU, HK_PANEL_CENTER);
     }
     else
         hk_app_panel_label(panel, 4U, 3U, panel->width - 8U, title,
