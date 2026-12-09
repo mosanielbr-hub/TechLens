@@ -83,66 +83,76 @@ void menu_draw_title(const char *title)
 
 static void menu_draw_tile(uint8_t index, uint8_t selected, uint16_t *x, uint16_t *y)
 {
-    uint8_t col = (uint8_t)(index % MENU_GRID_COLS);
-    uint8_t row = (uint8_t)(index / MENU_GRID_COLS);
-    *x = MENU_ICON_X0 + col * (MENU_ICON + MENU_ICON_GAP_X);
-    *y = MENU_ICON_Y0 + row * (MENU_ICON + MENU_ICON_GAP_Y);
-    uint16_t bg = selected ? hk_ui_accent() : COLOR_BLACK;
+    const uint8_t col = (uint8_t)(index % MENU_GRID_COLS);
+    const uint8_t row = (uint8_t)(index / MENU_GRID_COLS);
+    *x = MENU_TILE_X0 + col * (MENU_TILE_W + MENU_TILE_GAP_X);
+    *y = MENU_TILE_Y0 + row * (MENU_TILE_H + MENU_TILE_GAP_Y);
 
-    hk_ui_display_fill_rect(*x, *y, MENU_ICON, MENU_ICON, bg);
-    if(selected)
-        hk_ui_display_draw_rect(*x + 4, *y + 4, MENU_ICON - 8, MENU_ICON - 8, MENU_LINE, COLOR_BLACK);
-    else
-        hk_ui_display_draw_rect(*x, *y, MENU_ICON, MENU_ICON, MENU_LINE, hk_ui_accent());
+    const uint16_t background = selected ? hk_ui_accent() : COLOR_BLACK;
+    const uint16_t border = selected ? COLOR_WHITE : hk_ui_accent_dim();
+    hk_ui_display_fill_rect(*x, *y, MENU_TILE_W, MENU_TILE_H, background);
+    hk_ui_display_draw_rect(*x, *y, MENU_TILE_W, MENU_TILE_H, 2U, border);
 }
 
 static void menu_draw_label(uint16_t x, uint16_t y, const char *name,
-                            uint16_t fg, uint16_t bg)
+                            uint16_t foreground, uint16_t background)
 {
-    char label[4] = {0};
-    uint8_t length = 0U;
-    while(length < sizeof(label) - 1U && name[length] && name[length] != '.')
-    {
-        label[length] = name[length];
-        length++;
-    }
-    hk_ui_display_draw_text_at(x + (MENU_ICON - length * HACKYLENS_FONT_W) / 2U,
-                               y + 18U, label, fg, bg);
+    const uint16_t max_width = MENU_TILE_W - 10U;
+    uint16_t width = (uint16_t)(strlen(name) * HACKYLENS_FONT_W);
+    if(width > max_width)
+        width = max_width;
+    const uint16_t text_x = x + (MENU_TILE_W - width) / 2U;
+    hk_ui_display_draw_text_clipped_at(text_x, y + MENU_TILE_LABEL_Y_OFFSET,
+                                       width, name, foreground, background);
 }
 
 void menu_draw_item_at(uint8_t index, const hk_app_t *app, uint8_t selected)
 {
     uint16_t x, y;
-    uint16_t fg = selected ? COLOR_BLACK : hk_ui_accent();
-    uint16_t bg = selected ? hk_ui_accent() : COLOR_BLACK;
+    const uint16_t foreground = selected ? COLOR_BLACK : hk_ui_accent();
+    const uint16_t background = selected ? hk_ui_accent() : COLOR_BLACK;
     menu_draw_tile(index, selected, &x, &y);
+
+    const uint16_t icon_x = x + MENU_ICON_X_OFFSET;
+    const uint16_t icon_y = y + MENU_ICON_Y_OFFSET;
     if(app && app->draw_icon)
-        app->draw_icon(x, y, fg, bg);
+        app->draw_icon(icon_x, icon_y, foreground, background);
+
+    if(app && app->title)
+        menu_draw_label(x, y, app->title,
+                        selected ? COLOR_BLACK : COLOR_WHITE, background);
     else if(app)
-        menu_draw_label(x, y, app->id, fg, bg);
+        menu_draw_label(x, y, app->id, foreground, background);
 }
 
 void menu_draw_shortcut_at(uint8_t index, const char *name, uint8_t selected)
 {
     uint16_t x, y;
-    uint16_t fg = selected ? COLOR_BLACK : hk_ui_accent();
-    uint16_t bg = selected ? hk_ui_accent() : COLOR_BLACK;
+    const uint16_t foreground = selected ? COLOR_BLACK : hk_ui_accent();
+    const uint16_t background = selected ? hk_ui_accent() : COLOR_BLACK;
     menu_draw_tile(index, selected, &x, &y);
-    menu_draw_label(x, y, name, fg, bg);
+    menu_draw_label(x, y, name, foreground, background);
 }
 
 void menu_draw_page(uint8_t page, uint8_t pages)
 {
+    const char *hint = "ESQ/DIR: NAVEGAR   OK: ABRIR";
+    hk_ui_display_fill_rect(0U, MENU_FOOTER_Y - 2U,
+                            HK_DISPLAY_REQUIRED_WIDTH, HACKYLENS_FONT_H + 4U,
+                            COLOR_BLACK);
+    hk_ui_display_draw_text_centered(MENU_FOOTER_Y, hint,
+                                     hk_ui_accent(), COLOR_BLACK);
     if(pages <= 1U)
         return;
+
+    const uint16_t dots_width = (uint16_t)(pages * 10U);
+    const uint16_t start_x = (HK_DISPLAY_REQUIRED_WIDTH - dots_width) / 2U;
     for(uint8_t index = 0U; index < pages; index++)
     {
-        uint16_t x = (HK_DISPLAY_REQUIRED_WIDTH - pages * 12U) / 2U + index * 12U;
-        hk_ui_display_draw_rect(x, HK_DISPLAY_REQUIRED_HEIGHT - 10U,
-                                8U, 4U, 1U, hk_ui_accent());
+        const uint16_t x = start_x + index * 10U;
+        hk_ui_display_draw_rect(x, MENU_PAGE_DOT_Y, 6U, 3U, 1U, hk_ui_accent());
         if(index == page)
-            hk_ui_display_fill_rect(x, HK_DISPLAY_REQUIRED_HEIGHT - 10U,
-                                    8U, 4U, hk_ui_accent());
+            hk_ui_display_fill_rect(x, MENU_PAGE_DOT_Y, 6U, 3U, hk_ui_accent());
     }
 }
 
