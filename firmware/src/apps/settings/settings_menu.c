@@ -20,7 +20,6 @@ typedef enum
     ITEM_VERSION,
     ITEM_SD,
     ITEM_VOLUME,
-    ITEM_UI_COLOR,
     ITEM_SD_USED,
     ITEM_SD_TOTAL,
 } settings_item_t;
@@ -28,14 +27,6 @@ typedef enum
 static const char *const transport_choices[] = {"UART", "I2C"};
 static const char *const connector_choices[] = {"Grove", "SP-MOD"};
 static const char *const baud_choices[] = {"9600", "115200", "1000000"};
-static const char *const ui_color_choices[HK_UI_COLOR_COUNT] = {
-    [HK_UI_COLOR_GREEN] = "Green",
-    [HK_UI_COLOR_CYAN] = "Cyan",
-    [HK_UI_COLOR_AMBER] = "Amber",
-    [HK_UI_COLOR_PINK] = "Pink",
-    [HK_UI_COLOR_BLUE] = "Blue",
-    [HK_UI_COLOR_WHITE] = "White",
-};
 
 #define PAGE(id_, label_) { .id = id_, .title = label_, .kind = SETTINGS_MENU_ITEM_ACTION }
 #define TOGGLE(id_, label_) { .id = id_, .title = label_, .kind = SETTINGS_MENU_ITEM_TOGGLE }
@@ -61,7 +52,6 @@ static const settings_menu_item_t root_items[] = {
 
 static const settings_menu_item_t screen_items[] = {
     RANGE(ITEM_BRIGHTNESS, "Brightness", 10, 100, 10, SETTINGS_MENU_ITEM_PERCENT),
-    CHOICE(ITEM_UI_COLOR, "UI Color", ui_color_choices, HK_UI_COLOR_COUNT),
     RANGE(ITEM_AUTO_SLEEP, "Sleep", 0, 30, 1, SETTINGS_MENU_ITEM_MINUTES),
 };
 
@@ -136,7 +126,6 @@ static int32_t settings_app_read(void *context, uint16_t id)
     case ITEM_LED_BRIGHTNESS: return settings_led_brightness();
     case ITEM_RGB_SWITCH: return settings_rgb_enabled();
     case ITEM_BRIGHTNESS: return settings_screen_brightness();
-    case ITEM_UI_COLOR: return settings_ui_color();
     case ITEM_AUTO_SLEEP: return settings_auto_sleep_minutes();
     case ITEM_CONNECTOR: return settings_external_link_connector();
     case ITEM_CONNECTION: return settings_external_link_transport();
@@ -182,7 +171,6 @@ static uint8_t settings_app_write(void *context, uint16_t id, int32_t value)
     case ITEM_LED_BRIGHTNESS: settings_set_led_brightness((uint8_t)value); illum_led_apply(); break;
     case ITEM_RGB_SWITCH: settings_set_rgb_enabled((uint8_t)value); rgb_led_apply(); break;
     case ITEM_BRIGHTNESS: settings_set_screen_brightness((uint8_t)value); screen_brightness_apply(); break;
-    case ITEM_UI_COLOR: settings_set_ui_color((uint8_t)value); break;
     case ITEM_AUTO_SLEEP: settings_set_auto_sleep_minutes((uint8_t)value); activity_note(); break;
     case ITEM_CONNECTOR:
         if(external_link_service_set_connector((external_link_connector_t)value) != HK_OK)
