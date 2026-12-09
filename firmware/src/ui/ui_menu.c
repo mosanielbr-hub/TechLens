@@ -168,12 +168,11 @@ void menu_draw_shortcut_at(uint8_t index, const char *name, uint8_t selected)
 
 void menu_draw_page(uint8_t page, uint8_t pages)
 {
-    const char *hint = "ESQ/DIR: NAVEGAR   OK: ABRIR";
+    /* Physical-button help is intentionally omitted for a cleaner launcher.
+     * Keep only the page indicator when the menu has multiple pages. */
     hk_ui_display_fill_rect(0U, MENU_FOOTER_Y - 2U,
                             HK_DISPLAY_REQUIRED_WIDTH, HACKYLENS_FONT_H + 4U,
                             COLOR_BLACK);
-    hk_ui_display_draw_text_centered(MENU_FOOTER_Y, hint,
-                                     hk_ui_accent(), COLOR_BLACK);
     if(pages <= 1U)
         return;
 
