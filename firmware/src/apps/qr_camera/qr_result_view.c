@@ -52,8 +52,16 @@ void qr_result_view_render(const char *payload, uint16_t scroll_line, uint16_t m
         return;
 
     hk_ui_display_fill_rect(0, 0, HK_DISPLAY_REQUIRED_WIDTH, HK_DISPLAY_REQUIRED_HEIGHT, COLOR_BLACK);
-    hk_ui_display_draw_text_centered(4, "QR RESULT", hk_ui_accent(), COLOR_BLACK);
-    hk_ui_display_draw_rect(QR_RESULT_FRAME_X, QR_RESULT_FRAME_Y, QR_RESULT_FRAME_W, QR_RESULT_FRAME_H, MENU_LINE, hk_ui_accent());
+    hk_ui_display_fill_rect(0U, 0U, HK_DISPLAY_REQUIRED_WIDTH, 28U, 0x2104U);
+    hk_ui_display_fill_rect(0U, 28U, HK_DISPLAY_REQUIRED_WIDTH, 2U, hk_ui_accent());
+    hk_ui_display_draw_rect(5U, 5U, 18U, 18U, 1U, hk_ui_accent());
+    hk_ui_display_draw_text_centered(4U, "QR RESULT", 0xFFFFU, 0x2104U);
+    hk_ui_display_draw_rect(QR_RESULT_FRAME_X, QR_RESULT_FRAME_Y,
+                            QR_RESULT_FRAME_W, QR_RESULT_FRAME_H, MENU_LINE, hk_ui_accent());
+    hk_ui_display_fill_rect(0U, QR_RESULT_ACTION_Y - 4U,
+                            HK_DISPLAY_REQUIRED_WIDTH, 28U, 0x2104U);
+    hk_ui_display_fill_rect(0U, QR_RESULT_ACTION_Y - 4U,
+                            HK_DISPLAY_REQUIRED_WIDTH, 1U, hk_ui_accent());
 
     if(!payload[0])
     {
