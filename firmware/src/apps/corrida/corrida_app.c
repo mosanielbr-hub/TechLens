@@ -365,64 +365,67 @@ static void corrida_hud_frame(camera_view_present_t *present,
 
 static const char *corrida_state_label(uint8_t state)
 {
-    /* Short status strings fit the dedicated right side of the HUD header. */
+    /* Compact labels: the built-in LCD font is 14x24 pixels. */
     switch(state)
     {
-        case CORRIDA_LINES_FULL: return "PISTA COMPLETA";
-        case CORRIDA_LINES_LEFT_CENTER: return "FALTA BORDA DIR";
-        case CORRIDA_LINES_CENTER_RIGHT: return "FALTA BORDA ESQ";
-        case CORRIDA_LINES_EDGES: return "FALTA TRACEJADA";
-        case CORRIDA_LINES_LEFT_ONLY: return "SO BORDA ESQ";
-        case CORRIDA_LINES_RIGHT_ONLY: return "SO BORDA DIR";
-        default: return "BUSCANDO PISTA";
+        case CORRIDA_LINES_FULL: return "PISTA OK";
+        case CORRIDA_LINES_LEFT_CENTER: return "FALTA DIR";
+        case CORRIDA_LINES_CENTER_RIGHT: return "FALTA ESQ";
+        case CORRIDA_LINES_EDGES: return "FALTA TRC";
+        case CORRIDA_LINES_LEFT_ONLY: return "SO ESQ";
+        case CORRIDA_LINES_RIGHT_ONLY: return "SO DIR";
+        default: return "BUSCANDO";
     }
 }
 
 static void draw_corrida_hud(camera_view_present_t *present,
                              const corrida_result_t *result)
 {
-    char metrics[6][16];
+    char metrics[6][12];
     const uint16_t accent = 0xAABEU;
     const uint16_t light = 0xC41FU;
     const uint16_t panel = 0x1082U;
     const uint16_t header = 0x2104U;
     static const uint16_t column_x[3] = {8U, 112U, 216U};
+    int16_t curvature = result->curvature_px;
 
-    (void)snprintf(metrics[0], sizeof(metrics[0]), "ESQ %03u", result->left_x);
-    (void)snprintf(metrics[1], sizeof(metrics[1]), "TRC %03u", result->dash_x);
-    (void)snprintf(metrics[2], sizeof(metrics[2]), "DIR %03u", result->right_x);
-    (void)snprintf(metrics[3], sizeof(metrics[3]), "CTR %03u", result->center_x);
-    (void)snprintf(metrics[4], sizeof(metrics[4]), "CUR %+d", result->curvature_px);
-    (void)snprintf(metrics[5], sizeof(metrics[5]), "CONF %u%%",
+    /* Keep every value within six 14-pixel glyphs (84 px) per cell. */
+    if(curvature > 99) curvature = 99;
+    if(curvature < -99) curvature = -99;
+    (void)snprintf(metrics[0], sizeof(metrics[0]), "ESQ%03u", result->left_x);
+    (void)snprintf(metrics[1], sizeof(metrics[1]), "TRC%03u", result->dash_x);
+    (void)snprintf(metrics[2], sizeof(metrics[2]), "DIR%03u", result->right_x);
+    (void)snprintf(metrics[3], sizeof(metrics[3]), "CTR%03u", result->center_x);
+    (void)snprintf(metrics[4], sizeof(metrics[4]), "CUR%+03d", (int)curvature);
+    (void)snprintf(metrics[5], sizeof(metrics[5]), "Q%02u%%",
                    (unsigned)(result->confidence / 10U));
 
     /*
-     * Dedicated 320x240 telemetry panel:
-     * - header separates the mode name from the current track state;
-     * - six framed cells make the measurements easier to scan;
-     * - the camera image and vision overlays above y=174 are untouched.
+     * 320x240 layout using the actual 14x24 LCD font:
+     * header: y=154..180; two telemetry rows: y=182..208 and 210..236.
+     * No text rows overlap, and each six-character value fits its 96px cell.
      */
-    corrida_hud_fill(present, 0U, 174U, 320U, 66U, panel);
-    corrida_hud_fill(present, 0U, 174U, 320U, 2U, accent);
-    corrida_hud_fill(present, 0U, 174U, 3U, 66U, accent);
-    corrida_hud_fill(present, 317U, 174U, 3U, 66U, accent);
-    corrida_hud_fill(present, 3U, 190U, 314U, 1U, 0x630CU);
+    corrida_hud_fill(present, 0U, 154U, 320U, 86U, panel);
+    corrida_hud_fill(present, 0U, 154U, 320U, 2U, accent);
+    corrida_hud_fill(present, 0U, 154U, 3U, 86U, accent);
+    corrida_hud_fill(present, 317U, 154U, 3U, 86U, accent);
+    corrida_hud_fill(present, 3U, 180U, 314U, 1U, 0x630CU);
+    corrida_hud_fill(present, 3U, 181U, 314U, 1U, header);
 
-    corrida_hud_fill(present, 3U, 176U, 314U, 14U, header);
-    camera_view_compose_text_at(present, 9U, 175U, "TECHLENS | CORRIDA",
+    camera_view_compose_text_at(present, 8U, 155U, "CORRIDA",
                                 0xFFFFU, header);
-    camera_view_compose_text_at(present, 176U, 175U,
+    camera_view_compose_text_at(present, 184U, 155U,
                                 corrida_state_label(result->line_state),
                                 light, header);
 
     for(uint8_t column = 0U; column < 3U; column++)
     {
         const uint16_t x = column_x[column];
-        corrida_hud_frame(present, x, 194U, 96U, 20U, accent);
-        corrida_hud_frame(present, x, 216U, 96U, 20U, light);
-        camera_view_compose_text_at(present, x + 5U, 196U,
-                                    metrics[column], accent, panel);
-        camera_view_compose_text_at(present, x + 5U, 218U,
+        corrida_hud_frame(present, x, 182U, 96U, 26U, accent);
+        corrida_hud_frame(present, x, 210U, 96U, 26U, light);
+        camera_view_compose_text_at(present, x + 6U, 183U,
+                                    metrics[column], 0xFFFFU, panel);
+        camera_view_compose_text_at(present, x + 6U, 211U,
                                     metrics[column + 3U], 0xFFFFU, panel);
     }
 }
