@@ -229,11 +229,11 @@ static void service_uart(corrida_state_t *state, uint64_t now_us)
     }
 }
 
-static uint16_t blend_green(uint16_t pixel)
+static uint16_t blend_purple(uint16_t pixel)
 {
-    const uint16_t red = (uint16_t)((((pixel >> 11) & 31U) * 3U) / 4U);
-    const uint16_t green = (uint16_t)(((((pixel >> 5) & 63U) * 3U) + 63U) / 4U);
-    const uint16_t blue = (uint16_t)(((pixel & 31U) * 3U) / 4U);
+    const uint16_t red = (uint16_t)(((((pixel >> 11) & 31U) * 3U) + 21U * 1U) / 4U);
+    const uint16_t green = (uint16_t)(((((pixel >> 5) & 63U) * 3U) + 21U * 1U) / 4U);
+    const uint16_t blue = (uint16_t)((((pixel & 31U) * 3U) + 30U) / 4U);
     return (uint16_t)((red << 11) | (green << 5) | blue);
 }
 
@@ -255,7 +255,7 @@ static void shade_source_row(camera_view_present_t *present,
         for(int16_t column = 0; column < mapped.w; column++, dst += 2U)
         {
             const uint16_t pixel = (uint16_t)((uint16_t)dst[0] << 8) | dst[1];
-            const uint16_t mixed = blend_green(pixel);
+            const uint16_t mixed = blend_purple(pixel);
             dst[0] = (uint8_t)(mixed >> 8);
             dst[1] = (uint8_t)mixed;
         }
@@ -372,11 +372,11 @@ static void draw_overlay(camera_view_present_t *present, uint16_t width,
     }
 
     draw_edge(present, &frame, result->left_rows, result->left_mask,
-              result->sample_y, 0x07E0U); /* verde: borda esquerda */
+              result->sample_y, 0xAABEU); /* roxo TechLens: borda esquerda */
     draw_edge(present, &frame, result->right_rows, result->right_mask,
-              result->sample_y, 0x07FFU); /* ciano: borda direita */
+              result->sample_y, 0xC41FU); /* roxo claro: borda direita */
     draw_edge(present, &frame, result->center_rows, result->pair_mask,
-              result->sample_y, 0xFFE0U); /* amarelo: trajetória central */
+              result->sample_y, 0xFFFFU); /* branco: trajetória central */
 
     if(result->line_state == CORRIDA_LINES_FULL)
         snprintf(status, sizeof(status), "L%u R%u C%u K%d",
@@ -395,7 +395,7 @@ static void draw_overlay(camera_view_present_t *present, uint16_t width,
     else
         snprintf(status, sizeof(status), "LINHAS %u/5", paired_rows);
     /* The FPS overlay occupies the top 2 text rows. Keep CORRIDA status below it. */
-    camera_view_compose_text_at(present, 4U, 32U, status, 0xFFFFU, 0x0000U);
+    camera_view_compose_text_at(present, 4U, 32U, status, 0xC41FU, 0x0000U);
 }
 
 static void process_frame(const volatile uint16_t *pixels, uint16_t width,
