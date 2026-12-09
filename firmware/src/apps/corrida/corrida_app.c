@@ -331,6 +331,87 @@ static void draw_edge(camera_view_present_t *present,
     }
 }
 
+static void corrida_hud_fill(camera_view_present_t *present,
+                              uint16_t x, uint16_t y,
+                              uint16_t width, uint16_t height,
+                              uint16_t color)
+{
+    if(!present || !present->rgb565_be || x >= present->width || y >= present->height)
+        return;
+    if(x + width > present->width) width = present->width - x;
+    if(y + height > present->height) height = present->height - y;
+    for(uint16_t row = 0U; row < height; row++)
+    {
+        uint8_t *dst = present->rgb565_be +
+            (uint32_t)(y + row) * present->stride_bytes + (uint32_t)x * 2U;
+        for(uint16_t column = 0U; column < width; column++)
+        {
+            dst[column * 2U] = (uint8_t)(color >> 8);
+            dst[column * 2U + 1U] = (uint8_t)color;
+        }
+    }
+}
+
+static void corrida_hud_frame(camera_view_present_t *present,
+                              uint16_t x, uint16_t y,
+                              uint16_t width, uint16_t height,
+                              uint16_t color)
+{
+    corrida_hud_fill(present, x, y, width, 2U, color);
+    corrida_hud_fill(present, x, y + height - 2U, width, 2U, color);
+    corrida_hud_fill(present, x, y, 2U, height, color);
+    corrida_hud_fill(present, x + width - 2U, y, 2U, height, color);
+}
+
+static const char *corrida_state_label(uint8_t state)
+{
+    switch(state)
+    {
+        case CORRIDA_LINES_FULL: return "PISTA COMPLETA";
+        case CORRIDA_LINES_LEFT_CENTER: return "SEM BORDA DIREITA";
+        case CORRIDA_LINES_CENTER_RIGHT: return "SEM BORDA ESQUERDA";
+        case CORRIDA_LINES_EDGES: return "TRACEJADA AUSENTE";
+        case CORRIDA_LINES_LEFT_ONLY: return "SO BORDA ESQUERDA";
+        case CORRIDA_LINES_RIGHT_ONLY: return "SO BORDA DIREITA";
+        default: return "PROCURANDO PISTA";
+    }
+}
+
+static void draw_corrida_hud(camera_view_present_t *present,
+                             const corrida_result_t *result)
+{
+    char metrics[6][16];
+    const uint16_t accent = 0xAABEU;
+    const uint16_t light = 0xC41FU;
+    const uint16_t panel = 0x1082U;
+
+    (void)snprintf(metrics[0], sizeof(metrics[0]), "E %03u", result->left_x);
+    (void)snprintf(metrics[1], sizeof(metrics[1]), "T %03u", result->dash_x);
+    (void)snprintf(metrics[2], sizeof(metrics[2]), "D %03u", result->right_x);
+    (void)snprintf(metrics[3], sizeof(metrics[3]), "C %03u", result->center_x);
+    (void)snprintf(metrics[4], sizeof(metrics[4]), "K %+d", result->curvature_px);
+    (void)snprintf(metrics[5], sizeof(metrics[5]), "CONF %u%%",
+                   (unsigned)(result->confidence / 10U));
+
+    /* Compact 320x240 telemetry strip; camera image and line overlay remain visible. */
+    corrida_hud_fill(present, 0U, 184U, 320U, 56U, panel);
+    corrida_hud_fill(present, 0U, 184U, 320U, 2U, accent);
+    corrida_hud_fill(present, 0U, 184U, 3U, 56U, accent);
+    corrida_hud_fill(present, 317U, 184U, 3U, 56U, accent);
+    camera_view_compose_text_at(present, 9U, 186U, "TECHLENS / CORRIDA",
+                                0xFFFFU, panel);
+    camera_view_compose_text_at(present, 174U, 186U,
+                                corrida_state_label(result->line_state),
+                                light, panel);
+    corrida_hud_fill(present, 8U, 202U, 304U, 1U, 0x630CU);
+    camera_view_compose_text_at(present, 10U, 205U, metrics[0], accent, panel);
+    camera_view_compose_text_at(present, 112U, 205U, metrics[1], light, panel);
+    camera_view_compose_text_at(present, 218U, 205U, metrics[2], accent, panel);
+    camera_view_compose_text_at(present, 10U, 222U, metrics[3], 0xFFFFU, panel);
+    camera_view_compose_text_at(present, 112U, 222U, metrics[4], light, panel);
+    camera_view_compose_text_at(present, 218U, 222U, metrics[5], 0xFFFFU, panel);
+}
+
 static void draw_overlay(camera_view_present_t *present, uint16_t width,
                          uint16_t height, uint32_t sequence, void *context)
 {
@@ -394,8 +475,10 @@ static void draw_overlay(camera_view_present_t *present, uint16_t width,
         snprintf(status, sizeof(status), "SO DIREITA: CORRIGIR ESQUERDA");
     else
         snprintf(status, sizeof(status), "LINHAS %u/5", paired_rows);
-    /* The FPS overlay occupies the top 2 text rows. Keep CORRIDA status below it. */
-    camera_view_compose_text_at(present, 4U, 32U, status, 0xC41FU, 0x0000U);
+    /* The FPS overlay remains at the top; telemetry is grouped in a compact
+     * bottom HUD so the camera view and line-detection overlay stay visible. */
+    (void)status;
+    draw_corrida_hud(present, result);
 }
 
 static void process_frame(const volatile uint16_t *pixels, uint16_t width,
