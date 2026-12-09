@@ -2,6 +2,7 @@
 #include "menu_icons.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #include "../core/hk_app.h"
 #include "../core/hk_app_registry.h"
