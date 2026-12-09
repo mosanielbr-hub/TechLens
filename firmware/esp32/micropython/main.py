@@ -16,44 +16,58 @@ FRAME_TIMEOUT_MS = 250
 DATA_FRESH_MS = 1000
 
 PAGE = """<!doctype html>
-<html lang="pt-BR"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090711"><title>TechLens · Corrida</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090711"><title>TechLens</title>
 <style>
-:root{color-scheme:dark;--bg:#090711;--panel:#11101A;--purple:#A855F7;--light:#C084FC;--deep:#6D28D9;--text:#F5F3FF;--muted:#AAA2BC;--line:#30213F}
-*{box-sizing:border-box}body{margin:0;padding:24px;background:radial-gradient(ellipse at 50% -20%,#29133f 0,transparent 55%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
-header,main,.status,canvas,footer{max-width:900px;margin-left:auto;margin-right:auto}
-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
-.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border:1px solid var(--purple);border-radius:13px;display:grid;place-items:center;color:var(--light);font-weight:900;font-size:20px;box-shadow:0 0 24px #A855F733}
-h1{font-size:1.25rem;letter-spacing:.08em;margin:0}.tag{color:var(--muted);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase}
-.mode{border:1px solid var(--deep);border-radius:999px;padding:7px 12px;color:var(--light);font-size:.75rem;letter-spacing:.08em}
-h2{font-size:1rem;margin:0 0 14px;color:var(--muted);font-weight:600}
-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
-.card{background:linear-gradient(145deg,#171321,var(--panel));border:1px solid var(--line);border-radius:15px;padding:16px;min-height:104px;box-shadow:0 8px 24px #0004}
-.label{font-size:.78rem;color:var(--muted);min-height:34px}.value{font-size:1.8rem;font-weight:750;letter-spacing:-.04em;color:var(--light);margin-top:5px}
-.status{margin-top:16px;padding:14px 16px;border:1px solid var(--line);border-radius:13px;background:#11101Acc;font-weight:650}
-.status.ok{border-color:var(--deep);color:var(--light)}
-canvas{display:block;width:100%;height:auto;margin-top:14px;border:1px solid var(--line);border-radius:15px;background:#0d0a15}
-footer{margin-top:12px;color:var(--muted);font-size:.76rem;line-height:1.6}
-@media(max-width:480px){body{padding:16px}.card{min-height:92px;padding:13px}.value{font-size:1.55rem}}
-</style></head><body>
-<header><div class="brand"><div class="logo">T</div><div><h1>TECHLENS</h1><div class="tag">Vision telemetry system</div></div></div><div class="mode">MODO CORRIDA</div></header>
-<h2>Dados da pista</h2>
-<main>
-<section class="card"><div class="label">Borda esquerda</div><div id="l" class="value">—</div></section>
-<section class="card"><div class="label">Linha tracejada</div><div id="d" class="value">—</div></section>
-<section class="card"><div class="label">Borda direita</div><div id="r" class="value">—</div></section>
-<section class="card"><div class="label">Trajetória central</div><div id="c" class="value">—</div></section>
-<section class="card"><div class="label">Curvatura estimada</div><div id="k" class="value">—</div></section>
-</main>
-<div id="state" class="status">Aguardando dados da câmera…</div>
-<canvas id="track" width="320" height="180"></canvas><footer id="s">Iniciando diagnóstico UART…</footer>
+:root{color-scheme:dark;--bg:#090711;--panel:#11101A;--p:#A855F7;--l:#C084FC;--d:#6D28D9;--t:#F5F3FF;--m:#AAA2BC;--line:#39264C;--bright:1}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#32134d,transparent 50%),var(--bg);color:var(--t);font:15px system-ui,Arial;filter:brightness(var(--bright))}
+button,input,select{font:inherit}.wrap{max-width:1120px;width:calc(100% - 30px);margin:auto;padding:22px 0}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--p);padding:0 4px 16px;margin-bottom:18px}.brand{display:flex;align-items:center;gap:12px;font-size:clamp(1.4rem,4vw,2rem);font-weight:950;letter-spacing:.06em}.brand b{color:var(--p)}.mark{width:44px;height:44px;border:2px solid var(--p);border-radius:13px;display:grid;place-items:center;color:var(--l);font-size:25px}.tag{text-align:right;color:var(--m);font-size:.7rem;letter-spacing:.12em}.tag strong{display:block;color:var(--t);font-size:.88rem}
+.top{display:flex;justify-content:space-between;gap:10px;margin:0 2px 15px;color:var(--m);font-size:.75rem;letter-spacing:.1em}.pill{border:1px solid var(--d);border-radius:20px;padding:6px 10px;color:var(--l)}
+.view{display:none}.view.active{display:block}.panel{background:linear-gradient(145deg,#171321,var(--panel));border:1px solid var(--p);border-radius:15px;overflow:hidden;box-shadow:0 10px 28px #0005}.ph{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;font-weight:850;letter-spacing:.06em}.ph span:last-child{color:var(--l);font-size:.75rem}
+.hero{text-align:center;padding:25px;margin-bottom:14px}.hero strong{color:var(--l);font-size:clamp(1.2rem,3vw,1.8rem);letter-spacing:.08em}.hero p{color:var(--m);margin:7px 0 0}
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.mode{min-height:160px;background:#0e0b16;border:1px solid #60417c;border-radius:13px;color:var(--t);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}.mode:hover,.mode.sel{border:2px solid var(--l);background:linear-gradient(145deg,#39165d,#171020);box-shadow:0 0 22px #A855F733}.ico{font-size:2.2rem;color:var(--l)}.mode strong{font-size:.9rem}.mode small{color:var(--m);font-size:.7rem}
+.race{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,.9fr);gap:12px}.pad{padding:13px}.track{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0b0911;border:1px solid #70449a;border-radius:9px}.state{text-align:center;color:var(--l);font-weight:850;padding:12px;border:1px solid var(--d);border-radius:10px;margin-top:10px}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px}.metric{padding:11px;background:#0c0a12;border:1px solid var(--line);border-radius:9px;min-width:0}.metric label{display:block;color:var(--m);font-size:.7rem;text-transform:uppercase}.metric strong{display:block;color:var(--l);font-size:1.35rem;margin-top:4px;overflow-wrap:anywhere}
+.settings{padding:14px;display:grid;gap:10px}.setting{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px;background:#0c0a12;border:1px solid var(--line);border-radius:10px}.setting small{display:block;color:var(--m);margin-top:3px}.setting input{accent-color:var(--p);width:min(240px,40vw)}select{background:#171020;color:var(--t);border:1px solid var(--d);border-radius:8px;padding:8px}
+.info{padding:16px;color:var(--m);line-height:1.7}.info b{color:var(--l)}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;margin-top:14px;background:#100d18;border:1px solid var(--line);border-radius:11px}.nav button{background:#171020;border:1px solid var(--d);color:var(--l);border-radius:8px;padding:9px 13px;font-weight:750}.nav .primary{background:linear-gradient(100deg,var(--d),var(--p));color:white}.hint{font-size:.7rem;color:var(--m);text-align:center}
+footer{text-align:center;color:#8e849e;font-size:.7rem;margin-top:14px;line-height:1.6}
+@media(max-width:740px){.modes{grid-template-columns:repeat(2,1fr)}.race{grid-template-columns:1fr}.tag{display:none}}@media(max-width:400px){.wrap{width:calc(100% - 18px);padding-top:13px}.mode{min-height:130px}.hint{display:none}}
+</style></head><body><div class="wrap">
+<header><div class="brand"><div class="mark">⌖</div><div>TECH<b>LENS</b></div></div><div class="tag"><strong>FIRMWARE PARA CÂMERA EMBARCADA</strong>VISÃO · DETECÇÃO · RASTREAMENTO</div></header>
+<div class="top"><span id="crumb">PAINEL PRINCIPAL / MODOS</span><span class="pill" id="conn">INICIALIZANDO UART</span></div>
+<section class="view active" id="home"><div class="panel hero"><strong>VISÃO ATIVA</strong><p>Selecione uma área do sistema TechLens</p></div><div class="modes">
+<button class="mode sel" data-go="race"><span class="ico">╱╲</span><strong>CORRIDA</strong><small>Pista e telemetria ao vivo</small></button>
+<button class="mode" data-go="sensors"><span class="ico">◎</span><strong>TELEMETRIA</strong><small>Leituras e sensores</small></button>
+<button class="mode" data-go="system"><span class="ico">▣</span><strong>SISTEMA</strong><small>Conexão e diagnóstico</small></button>
+<button class="mode" data-go="settings"><span class="ico">⚙</span><strong>CONFIGURAÇÕES</strong><small>Ajustes da interface</small></button></div></section>
+<section class="view" id="race"><div class="panel"><div class="ph"><span>TECHLENS　|　CORRIDA</span><span>UART · 115200</span></div><div class="pad"><canvas id="track" class="track" width="640" height="360"></canvas><div id="state" class="state">AGUARDANDO DADOS DA PISTA</div></div></div>
+<div class="race" style="margin-top:12px"><div class="panel"><div class="ph"><span>LEITURAS DA PISTA</span><span>PIXELS</span></div><div class="metrics">
+<div class="metric"><label>Borda esquerda</label><strong id="left">—</strong></div><div class="metric"><label>Linha tracejada</label><strong id="dash">—</strong></div><div class="metric"><label>Borda direita</label><strong id="right">—</strong></div><div class="metric"><label>Centro</label><strong id="center">—</strong></div><div class="metric"><label>Curvatura</label><strong id="curve">—</strong></div><div class="metric"><label>Confiança</label><strong id="confidence">—</strong></div></div></div>
+<div class="panel"><div class="ph"><span>TRAJETÓRIA</span><span>AMOSTRAS</span></div><div class="metrics" id="trajectory"><div class="metric"><label>Ponto 1</label><strong>—</strong></div><div class="metric"><label>Ponto 2</label><strong>—</strong></div><div class="metric"><label>Ponto 3</label><strong>—</strong></div><div class="metric"><label>Ponto 4</label><strong>—</strong></div></div></div></div></section>
+<section class="view" id="sensors"><div class="panel"><div class="ph"><span>TECHLENS　|　TELEMETRIA</span><span>DIAGNÓSTICO UART</span></div><div class="metrics">
+<div class="metric"><label>Quadros válidos</label><strong id="frames">0</strong></div><div class="metric"><label>Quadros inválidos</label><strong id="invalid">0</strong></div><div class="metric"><label>Bytes recebidos</label><strong id="bytes">0</strong></div><div class="metric"><label>Idade do quadro</label><strong id="age">—</strong></div></div><div class="info">A HUSKYLENS/K210 executa a visão computacional. O ESP32-S3 recebe coordenadas e amostras pela UART. <b>Esta tela não exibe vídeo</b>, pois o enlace transporta somente telemetria.</div></div></section>
+<section class="view" id="settings"><div class="panel"><div class="ph"><span>TECHLENS　|　CONFIGURAÇÕES</span><span>INTERFACE</span></div><div class="settings">
+<label class="setting"><span><b>Brilho</b><small>Ajuste visual deste navegador</small></span><input id="brightness" type="range" min="50" max="120" value="100"></label>
+<label class="setting"><span><b>Orientação</b><small>Rotação do painel</small></span><select id="orientation"><option value="normal">NORMAL</option><option value="inverted">INVERTIDA</option></select></label>
+<div class="info">Estas preferências alteram somente a apresentação web. Não modificam a câmera, o processamento de visão ou os parâmetros do robô.</div><button class="nav primary" id="save">SALVAR PREFERÊNCIAS</button></div></div></section>
+<section class="view" id="system"><div class="panel"><div class="ph"><span>TECHLENS　|　SISTEMA</span><span>STATUS</span></div><div class="info">
+<p><b>Wi-Fi:</b> TechLens · 192.168.4.1</p><p><b>Enlace:</b> UART2 · 115200 baud · 8N1 · RX GPIO18</p><p><b>Processamento:</b> HUSKYLENS SEN0305 / Kendryte K210</p><p><b>Protocolo:</b> HK v1 · opcode 0x82 · CRC-16/CCITT-FALSE</p><p><b>Sentido:</b> HUSKYLENS → ESP32-S3</p><p id="diag">Aguardando diagnóstico UART…</p></div></div></section>
+<div class="nav"><button id="back">↶ VOLTAR</button><span class="hint">← → Navegar　 ·　 ENTER Selecionar　 ·　 ESC Voltar</span><button class="primary" id="next">SELECIONAR →</button></div>
+<footer>TECHLENS · VISÃO EMBARCADA<br>Processamento de imagem na HUSKYLENS. ESP32-S3 dedicado à telemetria e interface web.</footer></div>
 <script>
-const el=id=>document.getElementById(id),cv=el('track'),cx=cv.getContext('2d');
-const labels={0:'Quadro recebido; nenhuma linha estável',1:'PISTA COMPLETA — 3 linhas',2:'Borda esquerda + centro — corrigir para a direita',3:'Centro + borda direita — corrigir para a esquerda',4:'Duas bordas detectadas; tracejada ausente',5:'Só borda esquerda — corrigir para a direita',6:'Só borda direita — corrigir para a esquerda'};
-function draw(d){cx.clearRect(0,0,320,180);cx.strokeStyle='#49305F';cx.setLineDash([5,5]);cx.lineWidth=1;cx.beginPath();cx.moveTo(d.width/2,0);cx.lineTo(d.width/2,180);cx.stroke();cx.setLineDash([]);cx.strokeStyle='#A855F7';cx.lineWidth=4;cx.lineCap='round';cx.lineJoin='round';cx.beginPath();let started=false;for(let i=0;i<4;i++)if(d.mask&(1<<i)){const x=d.tx[i]*320/d.width,y=(33+i*16)*180/100;if(!started){cx.moveTo(x,y);started=true}else cx.lineTo(x,y)}if(started)cx.stroke()}
-async function tick(){try{const response=await fetch('/race?'+Date.now(),{cache:'no-store'}),d=await response.json();el('l').textContent=d.fresh&&d.haveLeft?d.left+' px':'—';el('d').textContent=d.fresh&&d.haveDash?d.dash+' px':'—';el('r').textContent=d.fresh&&d.haveRight?d.right+' px':'—';el('c').textContent=d.fresh&&d.haveCenter?d.center+' px':'—';el('k').textContent=d.fresh&&d.haveCenter?((d.curve>0?'+':'')+d.curve+' px'):'—';el('state').textContent=d.fresh?(labels[d.state]||'Dados recebidos'):(d.frames?'Sem quadro UART recente':'Sem quadros UART da câmera');el('state').className='status'+(d.fresh?' ok':'');el('s').textContent='UART: '+d.frames+' quadros · '+d.invalid+' inválidos · RX '+d.rxBytes+' bytes · idade '+d.age+' ms';if(d.fresh&&d.width&&d.height)draw(d)}catch(e){el('state').textContent='Site sem resposta';el('state').className='status'}setTimeout(tick,200)}
-tick();
+const $=id=>document.getElementById(id),ids=['home','race','sensors','system','settings'],menu=['race','sensors','system','settings'];let page='home',selected=0;
+function show(id){page=id;ids.forEach(x=>$(x).classList.toggle('active',x===id));$('crumb').textContent=({home:'PAINEL PRINCIPAL / MODOS',race:'MODO CORRIDA / PISTA',sensors:'TELEMETRIA / SENSORES',system:'SISTEMA / DIAGNÓSTICO',settings:'SISTEMA / CONFIGURAÇÕES'})[id]}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+function move(n){selected=(selected+n+menu.length)%menu.length;document.querySelectorAll('.mode').forEach((b,i)=>b.classList.toggle('sel',i===selected))}
+$('back').onclick=()=>show('home');$('next').onclick=()=>page==='home'?show(menu[selected]):show('home');
+document.onkeydown=e=>{if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1);if(e.key==='Enter'&&page==='home')show(menu[selected]);if(e.key==='Escape')show('home')};
+function apply(){document.documentElement.style.setProperty('--bright',Number($('brightness').value)/100);$('track').style.transform=$('orientation').value==='inverted'?'rotate(180deg)':'none'}
+try{let p=JSON.parse(localStorage.getItem('techlens-ui')||'{}');$('brightness').value=p.brightness||100;$('orientation').value=p.orientation||'normal'}catch(e){}$('brightness').oninput=apply;$('orientation').onchange=apply;apply();
+$('save').onclick=()=>{localStorage.setItem('techlens-ui',JSON.stringify({brightness:$('brightness').value,orientation:$('orientation').value}));$('save').textContent='PREFERÊNCIAS SALVAS'};
+const cv=$('track'),ctx=cv.getContext('2d');function draw(d){let w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#0b0911';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#30213f';ctx.lineWidth=1;for(let x=0;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}let ys=[65,145,225,305],pts=[];for(let i=0;i<4;i++)if(d.mask&(1<<i))pts.push([d.tx[i]*w/(d.width||320),ys[i]]);ctx.strokeStyle='#A855F7';ctx.lineWidth=7;ctx.shadowColor='#A855F7';ctx.shadowBlur=12;if(pts.length>1){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke()}ctx.shadowBlur=0;if(d.fresh&&d.haveCenter){ctx.fillStyle='#C084FC';ctx.beginPath();ctx.arc(d.center*w/(d.width||320),h/2,9,0,7);ctx.fill()}ctx.strokeStyle='#F5F3FF';ctx.setLineDash([12,15]);ctx.beginPath();ctx.moveTo(w/2,0);ctx.lineTo(w/2,h);ctx.stroke();ctx.setLineDash([])}
+const states={0:'SEM LINHA ESTÁVEL',1:'PISTA COMPLETA',2:'ESQUERDA + CENTRO',3:'CENTRO + DIREITA',4:'DUAS BORDAS',5:'SOMENTE BORDA ESQUERDA',6:'SOMENTE BORDA DIREITA'};
+async function tick(){try{let r=await fetch('/race?'+Date.now(),{cache:'no-store'}),d=await r.json();$('conn').textContent=d.fresh?'UART CONECTADA':'AGUARDANDO CÂMERA';$('left').textContent=d.fresh&&d.haveLeft?d.left+' px':'—';$('dash').textContent=d.fresh&&d.haveDash?d.dash+' px':'—';$('right').textContent=d.fresh&&d.haveRight?d.right+' px':'—';$('center').textContent=d.fresh&&d.haveCenter?d.center+' px':'—';$('curve').textContent=d.fresh&&d.haveCenter?(d.curve>0?'+':'')+d.curve+' px':'—';$('confidence').textContent=d.fresh&&d.haveCenter?d.confidence+'%':'—';$('state').textContent=d.fresh?(states[d.state]||'DADOS RECEBIDOS'):'AGUARDANDO DADOS DA PISTA';$('frames').textContent=d.frames;$('invalid').textContent=d.invalid;$('bytes').textContent=d.rxBytes;$('age').textContent=d.age===4294967295?'—':d.age+' ms';$('diag').textContent='UART: '+d.frames+' válidos · '+d.invalid+' inválidos · '+d.rxBytes+' bytes';let t=$('trajectory').querySelectorAll('strong');for(let i=0;i<4;i++)t[i].textContent=d.fresh&&(d.mask&(1<<i))?d.tx[i]+' px':'—';if(d.fresh)draw(d)}catch(e){$('conn').textContent='ERRO DE CONEXÃO'}setTimeout(tick,200)}tick();
 </script></body></html>
 """
 
