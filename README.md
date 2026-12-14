@@ -44,6 +44,10 @@ A marca HUSKYLENS pertence aos seus respectivos titulares. Este é um projeto co
 
 As imagens compiladas, hashes, diferenças e resultados de gravação estão na pasta [version-control](version-control/README.md). Os binários registrados anteriormente correspondem às implementações compiladas naquelas datas; eles não representam a nova versão MicroPython.
 
+## Gravar firmware na HUSKYLENS
+
+Consulte o [tutorial de gravação da HUSKYLENS SEN0305](docs/FLASH_HUSKYLENS.md) para preparar o ambiente, baixar o artefato K210 correto e gravar o firmware pelo Windows PowerShell.
+
 ## Compilar e desenvolver
 
 O firmware da HUSKYLENS/K210 continua sendo compilado pelos scripts em tools/. A implementação MicroPython do ESP32-S3 não é compilada pelo PlatformIO: copie firmware/esp32/micropython/main.py para a raiz do sistema de arquivos da placa usando Thonny ou mpremote.
