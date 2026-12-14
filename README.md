@@ -6,6 +6,7 @@
     <a href="LICENSE"><img alt="Licença MIT herdada do projeto base" src="https://img.shields.io/badge/licen%C3%A7a-MIT-8bd5ca?style=flat-square"></a>
     <img alt="Kendryte K210" src="https://img.shields.io/badge/MCU-Kendryte%20K210-a6da95?style=flat-square">
     <img alt="ESP32--S3 MicroPython" src="https://img.shields.io/badge/ESP32--S3-MicroPython-A855F7?style=flat-square">
+    <img alt="Firmware version 0.9.0" src="https://img.shields.io/badge/firmware-v0.9.0-A855F7?style=flat-square">
   </p>
 </div>
 
@@ -44,7 +45,7 @@ A marca HUSKYLENS pertence aos seus respectivos titulares. Este é um projeto co
 
 As imagens compiladas, hashes, diferenças e resultados de gravação estão na pasta [version-control](version-control/README.md). Os binários registrados anteriormente correspondem às implementações compiladas naquelas datas; eles não representam a nova versão MicroPython.
 
-## Gravar firmware na HUSKYLENS
+## Flash and debug
 
 Consulte o [tutorial de gravação da HUSKYLENS SEN0305](docs/FLASH_HUSKYLENS.md) para preparar o ambiente, baixar o artefato K210 correto e gravar o firmware pelo Windows PowerShell.
 
