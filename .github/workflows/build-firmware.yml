@@ -41,11 +41,20 @@ jobs:
         shell: pwsh
         run: python tools/bootstrap_deps.py
 
-      - name: Build HUSKYLENS firmware
+      - name: Build FIRA camera-focused firmware
         shell: pwsh
         run: |
           . .\env.ps1
-          python tools\build_firmware.py full --board huskylens-sen0305 --disable-app sky-glide
+          python tools\build_firmware.py full --board huskylens-sen0305 `
+            --require-app corrida --require-app apriltag `
+            --disable-app face-detect `
+            --disable-app face-recognition `
+            --disable-app object-detect `
+            --disable-app object-gate `
+            --disable-app qr-camera `
+            --disable-app color-tracker `
+            --disable-app pong `
+            --disable-app sky-glide
 
       - name: Create build manifest
         shell: pwsh
@@ -59,16 +68,22 @@ jobs:
             "ref=$env:GITHUB_REF"
             "sha256=$hash"
             "bytes=$((Get-Item $image).Length)"
-            "build_profile=full-disable-sky-glide"
+            "build_profile=fira-camera-minimal"
+            "disabled_apps=face-detect,face-recognition,object-detect,object-gate,qr-camera,color-tracker,pong,sky-glide"
+            "preserved_apps=corrida,apriltag,camera,micropython,files,terminal,settings,uart-logger"
+            "preserved_links=external-uart,external-i2c"
           ) | Set-Content build/huskylens-sen0305/build-info.txt
 
       - name: Upload K210 firmware
         uses: actions/upload-artifact@v7
         with:
-          name: techlens-huskylens-k210-${{ github.sha }}
+          name: techlens-fira-camera-k210-${{ github.sha }}
           path: |
             build/huskylens-sen0305/hackylens-full.bin
             build/huskylens-sen0305/build-info.txt
+            build/huskylens-sen0305/build-attestation.json
+            build/huskylens-sen0305/capabilities.json
+            build/huskylens-sen0305/composition.json
           if-no-files-found: error
           retention-days: 30
 
