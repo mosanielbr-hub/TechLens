@@ -47,6 +47,8 @@ jobs:
           . .\env.ps1
           python tools\build_firmware.py full --board huskylens-sen0305 `
             --require-app corrida --require-app apriltag `
+            --require-app camera --require-app micropython `
+            --require-app files --require-app terminal `
             --disable-app face-detect `
             --disable-app face-recognition `
             --disable-app object-detect `
@@ -81,7 +83,7 @@ jobs:
           path: |
             build/huskylens-sen0305/hackylens-full.bin
             build/huskylens-sen0305/build-info.txt
-            build/huskylens-sen0305/build-attestation.json
+            build/huskylens-sen0305/hackylens-full.attestation.json
             build/huskylens-sen0305/capabilities.json
             build/huskylens-sen0305/composition.json
           if-no-files-found: error
