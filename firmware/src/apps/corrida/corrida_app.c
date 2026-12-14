@@ -12,6 +12,7 @@
 #include "../../services/camera_session.h"
 #include "../../services/vision_result_service.h"
 #include "../../ui/menu_icons.h"
+#include "../../ui/hk_font.h"
 #include "corrida_core.h"
 
 typedef struct
@@ -363,70 +364,79 @@ static void corrida_hud_frame(camera_view_present_t *present,
     corrida_hud_fill(present, x + width - 2U, y, 2U, height, color);
 }
 
-static const char *corrida_state_label(uint8_t state)
+/*
+ * Compact 7x12 telemetry font: the native LCD glyph is 14x24, so each
+ * output pixel samples a 2x2 source block. This keeps the live camera view
+ * visible and places all race values directly below the FPS badge.
+ */
+static void corrida_draw_small_text(camera_view_present_t *present,
+                                    uint16_t x, uint16_t y,
+                                    const char *text,
+                                    uint16_t foreground)
 {
-    /* Compact labels: the built-in LCD font is 14x24 pixels. */
-    switch(state)
+    if(!present || !present->rgb565_be || !text)
+        return;
+
+    while(*text && x + 7U <= present->width)
     {
-        case CORRIDA_LINES_FULL: return "PISTA OK";
-        case CORRIDA_LINES_LEFT_CENTER: return "FALTA DIR";
-        case CORRIDA_LINES_CENTER_RIGHT: return "FALTA ESQ";
-        case CORRIDA_LINES_EDGES: return "FALTA TRC";
-        case CORRIDA_LINES_LEFT_ONLY: return "SO ESQ";
-        case CORRIDA_LINES_RIGHT_ONLY: return "SO DIR";
-        default: return "BUSCANDO";
+        const uint8_t *glyph = hk_font_glyph((uint8_t)*text++);
+        for(uint8_t row = 0U; row < 12U; row++)
+        {
+            uint8_t *dst = present->rgb565_be +
+                (uint32_t)(y + row) * present->stride_bytes + (uint32_t)x * 2U;
+            for(uint8_t column = 0U; column < 7U; column++)
+            {
+                const uint8_t source_x = (uint8_t)(column * 2U);
+                const uint8_t source_y = (uint8_t)(row * 2U);
+                const uint8_t mask = (uint8_t)(0x80U >> (source_x & 7U));
+                const uint8_t *source = glyph +
+                    source_y * HACKYLENS_FONT_ROW_BYTES + source_x / 8U;
+                if((*source & mask) != 0U)
+                {
+                    dst[column * 2U] = (uint8_t)(foreground >> 8);
+                    dst[column * 2U + 1U] = (uint8_t)foreground;
+                }
+            }
+        }
+        x = (uint16_t)(x + 7U);
     }
 }
 
 static void draw_corrida_hud(camera_view_present_t *present,
                              const corrida_result_t *result)
 {
-    char metrics[6][12];
+    char left[3][12];
+    char right[3][12];
     const uint16_t accent = 0xAABEU;
     const uint16_t light = 0xC41FU;
-    const uint16_t panel = 0x1082U;
-    const uint16_t header = 0x2104U;
-    static const uint16_t column_x[3] = {8U, 112U, 216U};
+    const uint16_t panel = 0x0000U;
     int16_t curvature = result->curvature_px;
+    unsigned confidence = result->confidence / 10U;
 
-    /* Keep every value within six 14-pixel glyphs (84 px) per cell. */
-    if(curvature > 99) curvature = 99;
+    if(curvature > 999) curvature = 999;
     if(curvature < -99) curvature = -99;
-    (void)snprintf(metrics[0], sizeof(metrics[0]), "ESQ%03u", result->left_x);
-    (void)snprintf(metrics[1], sizeof(metrics[1]), "TRC%03u", result->dash_x);
-    (void)snprintf(metrics[2], sizeof(metrics[2]), "DIR%03u", result->right_x);
-    (void)snprintf(metrics[3], sizeof(metrics[3]), "CTR%03u", result->center_x);
-    (void)snprintf(metrics[4], sizeof(metrics[4]), "CUR%+03d", (int)curvature);
-    (void)snprintf(metrics[5], sizeof(metrics[5]), "Q%02u%%",
-                   (unsigned)(result->confidence / 10U));
+    if(confidence > 100U) confidence = 100U;
 
-    /*
-     * 320x240 layout using the actual 14x24 LCD font:
-     * header: y=154..180; two telemetry rows: y=182..208 and 210..236.
-     * No text rows overlap, and each six-character value fits its 96px cell.
-     */
-    corrida_hud_fill(present, 0U, 154U, 320U, 86U, panel);
-    corrida_hud_fill(present, 0U, 154U, 320U, 2U, accent);
-    corrida_hud_fill(present, 0U, 154U, 3U, 86U, accent);
-    corrida_hud_fill(present, 317U, 154U, 3U, 86U, accent);
-    corrida_hud_fill(present, 3U, 180U, 314U, 1U, 0x630CU);
-    corrida_hud_fill(present, 3U, 181U, 314U, 1U, header);
+    (void)snprintf(left[0], sizeof(left[0]), "ESQ %03u", result->left_x);
+    (void)snprintf(left[1], sizeof(left[1]), "TRC %03u", result->dash_x);
+    (void)snprintf(left[2], sizeof(left[2]), "DIR %03u", result->right_x);
+    (void)snprintf(right[0], sizeof(right[0]), "CTR %03u", result->center_x);
+    (void)snprintf(right[1], sizeof(right[1]), "CUR %+d", (int)curvature);
+    (void)snprintf(right[2], sizeof(right[2]), "Q %u%%", confidence);
 
-    camera_view_compose_text_at(present, 8U, 155U, "CORRIDA",
-                                0xFFFFU, header);
-    camera_view_compose_text_at(present, 184U, 155U,
-                                corrida_state_label(result->line_state),
-                                light, header);
+    /* Small telemetry card directly below the FPS overlay (x=2, y=2). */
+    corrida_hud_fill(present, 2U, 31U, 112U, 47U, panel);
+    corrida_hud_fill(present, 2U, 31U, 112U, 1U, accent);
+    corrida_hud_fill(present, 2U, 31U, 1U, 47U, accent);
+    corrida_hud_fill(present, 113U, 31U, 1U, 47U, accent);
+    corrida_hud_fill(present, 2U, 77U, 112U, 1U, accent);
+    corrida_hud_fill(present, 57U, 33U, 1U, 43U, 0x630CU);
 
-    for(uint8_t column = 0U; column < 3U; column++)
+    for(uint8_t row = 0U; row < 3U; row++)
     {
-        const uint16_t x = column_x[column];
-        corrida_hud_frame(present, x, 182U, 96U, 26U, accent);
-        corrida_hud_frame(present, x, 210U, 96U, 26U, light);
-        camera_view_compose_text_at(present, x + 6U, 183U,
-                                    metrics[column], 0xFFFFU, panel);
-        camera_view_compose_text_at(present, x + 6U, 211U,
-                                    metrics[column + 3U], 0xFFFFU, panel);
+        const uint16_t y = (uint16_t)(34U + row * 14U);
+        corrida_draw_small_text(present, 6U, y, left[row], accent);
+        corrida_draw_small_text(present, 62U, y, right[row], light);
     }
 }
 
