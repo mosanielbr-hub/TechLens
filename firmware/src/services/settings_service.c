@@ -40,7 +40,7 @@ static uint8_t g_tag_distance[SETTINGS_TAG_DISTANCE_BYTES];
 static uint32_t g_object_disabled_classes;
 static hk_menu_order_t g_menu_order;
 static uint8_t g_audio_volume = SETTINGS_AUDIO_VOLUME_DEFAULT;
-static uint8_t g_ui_color = HK_UI_COLOR_GREEN;
+static uint8_t g_ui_color = HK_UI_COLOR_PINK;
 
 uint8_t settings_ui_color(void)
 {
@@ -49,7 +49,8 @@ uint8_t settings_ui_color(void)
 
 void settings_set_ui_color(uint8_t color)
 {
-    g_ui_color = hk_ui_color_normalize(color);
+    (void)color;
+    g_ui_color = HK_UI_COLOR_PINK;
     hk_ui_preview_color(g_ui_color);
 }
 
@@ -288,7 +289,7 @@ void settings_defaults(void)
     g_qr_decode_rate = SETTINGS_QR_DECODE_RATE_DEFAULT;
     g_autostart_id = HK_AUTOSTART_OFF;
     g_audio_volume = SETTINGS_AUDIO_VOLUME_DEFAULT;
-    settings_set_ui_color(HK_UI_COLOR_GREEN);
+    settings_set_ui_color(HK_UI_COLOR_PINK);
     memset(g_app_data, 0, sizeof(g_app_data));
     memset(g_tag_distance, 0, sizeof(g_tag_distance));
     g_object_disabled_classes = 0U;
